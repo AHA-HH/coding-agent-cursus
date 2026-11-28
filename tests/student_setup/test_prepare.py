@@ -27,7 +27,8 @@ def fixture(tmp_path):
     box.stub("uv")
     box.real("git")
     repo = course(tmp_path, {"01-alpha": CONTRACT, "02-beta": (*CONTRACT, "exercises/check_setup.py"),
-                             "03-gamma": ("mise.toml", "pyproject.toml")})
+                             "03-gamma": ("mise.toml", "pyproject.toml"),
+                             "04-archive_bkp": (*CONTRACT, "exercises/check_setup.py")})
     # --no-check must never run it.
     (repo / "sessions/02-beta/exercises/check_setup.py").write_text("raise SystemExit('the check ran')\n")
     return box, repo
@@ -40,6 +41,7 @@ def test_syncs_exactly_the_sessions_that_follow_the_contract(tmp_path):
     assert syncs(box) == {str(repo / "sessions/01-alpha"): SYNC, str(repo / "sessions/02-beta"): SYNC}
     assert git(repo, "config", "--get", "core.hooksPath").strip() == ".githooks"
     assert "sessions/03-gamma" not in result.stdout
+    assert "sessions/04-archive_bkp" not in result.stdout
     assert "setup check: not run" in result.stdout and "the check ran" not in result.stdout + result.stderr
     assert "no VS Code CLI found" in result.stdout and "code setup/cursus.code-workspace" in result.stdout
 

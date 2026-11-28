@@ -102,7 +102,7 @@ paths. Timing labels preserve the locked allocation, not observed duration.
   completed harness, prompt and paraphrase comparisons and their expected exit 1,
   controls and rejoin commands. No duplicated prose or outcome tests were added.
 - Browser command: `node tools/html-pages/tests/run-suite.mjs
-  sessions/02-research-agents/tests/lessons/research-loop.test.mjs` (1 passing test).
+  sessions/02-research-agents_bkp/tests/lessons/research-loop.test.mjs` (1 passing test).
   Install authoring dependencies with `node setup/html-pages.mjs`; student runtime
   prerequisites and the module entry point are in the demo README. Page viewing
   itself installs nothing.

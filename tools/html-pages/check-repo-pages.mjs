@@ -15,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const named = process.argv.slice(2);
 const files = named.length ? [...new Set(named)]
   : [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\0'))]
-    .filter(file => /^(docs|sessions)\/.*\.html?$/i.test(file));
+    .filter(file => /^(docs|sessions)\/.*\.html?$/i.test(file) && !/^sessions\/[^/]+_bkp\//.test(file));
 const pages = [];
 for (const file of files) {
   let html;

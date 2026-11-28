@@ -8,7 +8,7 @@ For the first 25 minutes, start with the public
 runs public A and writes a reference comparison beside the normal artifacts.
 Rejoin preserves both editable directories under unique `runs/backups/` folders.
 
-Run commands below from `sessions/02-research-agents/`, after the session setup
+Run commands below from `sessions/02-research-agents_bkp/`, after the session setup
 (`uv sync --locked` and `npm ci`; see the session README). Python orchestrates the
 portable files/processes; Node runs the Pi TypeScript boundary. No global package,
 account login, symlink or dependency from another session is used.

@@ -7,7 +7,7 @@ install.sh and install.ps1 run this after the clone and uv exist, the same way o
 1. Activate the clone's git hooks, as setup/git-hooks.sh does (core.hooksPath -> .githooks). A
    hook that is not executable is reported, not changed: the clone's files stay as they are.
 2. Sync every session that follows the session contract .github/workflows/session-tests.yml
-   enforces: each sessions/*/ folder with a mise.toml, a pyproject.toml and a uv.lock. In each one:
+   enforces: each active sessions/*/ folder with a mise.toml, a pyproject.toml and a uv.lock. In each one:
    `mise trust`, `mise install` (the Python and uv the session pins), then
    `mise exec -- uv sync --locked` (its packages from uv.lock). Sessions with package.json
    also run `mise exec -- npm ci` (package-lock.json is required). A new session that follows the
@@ -53,11 +53,12 @@ def fail(step: str, why: str, command: str) -> int:
 
 
 def sessions(repo: Path) -> list[Path]:
-    """Every sessions/*/ folder that holds all of CONTRACT, in name order."""
+    """Active session folders that hold all of CONTRACT, in name order."""
     folder = repo / "sessions"
     if not folder.is_dir():
         return []
-    return sorted(p for p in folder.iterdir() if p.is_dir() and all((p / name).is_file() for name in CONTRACT))
+    return sorted(p for p in folder.iterdir()
+                  if p.is_dir() and not p.name.endswith("_bkp") and all((p / name).is_file() for name in CONTRACT))
 
 
 def latest_check(found: list[Path]) -> Path | None:

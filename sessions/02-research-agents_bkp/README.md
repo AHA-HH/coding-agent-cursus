@@ -1,9 +1,11 @@
-# Session 2 — Research agents
+# Session 2 — Research agents (archive)
+
+This is the previous Session 2 material. You can run it manually using the commands below.
+The course installer and homework submission skip this archive.
 
 This independently runnable session follows the [locked 120-minute plan](https://github.com/GuilhemBusset/coding-agent-cursus/blob/855763fa7e51fdef4c4e4edf976315f1d3b829c5/docs/session-02/README.md):
 build one single-agent Pi program first, experiment with its harness, then freeze code and
-experiment with prompts. This scaffold establishes the toolchain; the research workflow,
-contracts, public cases, checkpoints and teaching pages arrive in the subsequent issues.
+experiment with prompts. The archive includes the toolchain, research workflow, public cases, checkpoints and teaching pages.
 
 ## Install from a course clone
 

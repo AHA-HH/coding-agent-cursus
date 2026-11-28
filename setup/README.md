@@ -16,6 +16,10 @@ Installation needs internet access; viewing generated HTML needs only a browser.
 
 ## Session 2: Python and Pi toolchain
 
+This section documents the [archived research-agents session](../sessions/02-research-agents_bkp/README.md).
+The `_bkp` suffix marks a backup. The student installer, homework submission, and automatic
+session checks skip these folders. Use the explicit helper below to run the backup locally.
+
 Start with the existing [platform student installer](student/README.md). It supplies Git, mise
 and uv; Session 2 adds no replacement installer. Linux prerequisites are the distribution's
 Git and archive/download tools, macOS needs the Xcode Command Line Tools (the student installer
@@ -32,8 +36,7 @@ uv run --no-project --python 3.12 python setup/session-02-research-agents.py
 
 The helper uses shared `student/prepare.py` installation code: `mise trust mise.toml`,
 `mise install`, `mise exec -- uv sync --locked`, `mise exec -- npm ci`, then the session's
-Python offline check. The full student installer discovers this session automatically and also
-runs locked npm installation. Download failures stop with a rerun command; shared preparation
+Python offline check. Download failures stop with a rerun command; shared preparation
 retries transient download failures. Rerun the helper after lockfile changes. It replaces only
 the generated environments, preserves student sources, branches and unrelated configuration,
 and does not install global npm packages, write shell profiles or modify global Pi settings.
@@ -48,13 +51,13 @@ Python 3.12 and uv 0.11.28 follow the existing course tooling.
 
 Mise installs runtimes in its per-user data directory (normally `~/.local/share/mise/installs/`
 on Unix and `%LOCALAPPDATA%/mise/installs/` on Windows; `mise where node` prints the actual path).
-Session locks/manifests stay in `sessions/02-research-agents/`; uv installs `.venv/` there and npm
+Session locks/manifests stay in `sessions/02-research-agents_bkp/`; uv installs `.venv/` there and npm
 installs `node_modules/` there. Downloads also populate their normal per-user caches; neither
 cache is needed in an exported session. The reusable helper/editor workspace are repository
 assets under `setup/`, and are not runtime dependencies of the copied session.
 
-For a standalone session, copy the complete `sessions/02-research-agents/` folder and follow
-its [README](../sessions/02-research-agents/README.md#standalone-session). The locked commands,
+For a standalone session, copy the complete `sessions/02-research-agents_bkp/` folder and follow
+its [README](../sessions/02-research-agents_bkp/README.md#standalone-session). The locked commands,
 from that copied folder, are:
 
 ```sh
@@ -75,19 +78,9 @@ mise itself and OS packages. Student edits and runs are left alone.
 
 ### Session 2 platform evidence
 
-The actual platform installer jobs in `.github/workflows/student-setup.yml` install twice;
-`tests/student_setup/ci_verify.py` now additionally runs the Session 2 helper, offline check,
-TypeScript typecheck and import test. A Linux typecheck of Windows branches is not a Windows run.
-Local WSL2 Linux clean-install logs are produced during issue #178 validation. At implementation
-handoff native Linux, macOS and native Windows execution are **unverified**, pending those CI jobs.
-
-Owner: **Guilhem Busset**. For each unavailable platform (`platform:native-linux`, `platform:macos`, `platform:windows`),
-retain a passing student-setup CI job log on the landing commit, or from a fresh clone on that
-native OS run the helper above twice and all seven standalone commands above. Expect zero exits,
-`Offline readiness: PASS`, a passing TypeScript import test and no changes to sources or unrelated
-configuration on the second run. Record OS/runtime versions, both installation logs and the final
-`git status --short`; until actual execution is recorded these are owner obligations, not passes.
-No paid/live adapter evidence is claimed by this setup.
+Issue #178 recorded the original cross-platform verification plan. To check the archive on a
+particular platform, run the helper twice and follow the standalone procedure above. Expect
+`Offline readiness: PASS` and passing TypeScript checks.
 
 ### Session 2: API credentials and adapter diagnostic
 
@@ -142,12 +135,10 @@ uses `OPENAI_API_KEY`. Keep URLs runtime-only and save aliases. Unsupported
 protocols/settings fail before a request. The dedicated `--live` smoke always
 uses the official OpenAI endpoint; `--offline` exercises the replaceable boundary.
 
-[Adapter verification](../sessions/02-research-agents/adapter-verification.md)
+[Adapter verification](../sessions/02-research-agents_bkp/adapter-verification.md)
 records dated official sources, supported settings, prices and cost formula,
 per-run/classroom spending controls, provider-limit caveats and the migration
-checklist. It names **Guilhem Busset** as owner of the missing authorized live
-evidence and exact rerun. Live compatibility remains **unverified** until that
-evidence is recorded; the offline endpoint is not a live pass.
+checklist, along with the original live verification plan.
 
 ## Every clone: activate git hooks
 
@@ -226,7 +217,7 @@ bash setup/session-01-fundamentals.sh
 Run it from the repository root as above; from any other directory, pass the script's path
 (for example `bash ../../setup/session-01-fundamentals.sh` from inside the session). It is a
 wrapper over the student setup's shared step, [`student/prepare.py`](student/prepare.py): it
-activates the git hooks, then in every session that has a `mise.toml`, a `pyproject.toml` and a
+activates the git hooks, then in every active session that has a `mise.toml`, a `pyproject.toml` and a
 `uv.lock` (Session 1 included) runs `mise trust mise.toml`, `mise install` (the Python and uv
 pinned in that session's `mise.toml`) and `mise exec -- uv sync --locked` (the runtime
 dependencies and default `typecheck` group from its `uv.lock`). It also syncs the repository's
@@ -667,36 +658,25 @@ From the installed session run `uv run --locked python -m exercises.fixed.export
 "../session-02 standalone"`. The export contains session-local pins/locks, public support,
 cases/references/variants, completed checkpoints, student harness/prompts, teaching pages and
 tests. It excludes installed packages, `.env` and private runs. Its
-[exercise runbook](../sessions/02-research-agents/exercises/README.md) documents fresh standalone
+[exercise runbook](../sessions/02-research-agents_bkp/exercises/README.md) documents fresh standalone
 installation, offline inspection/checkpoint/replay/grading/comparison and the exact submission
 artifacts. No additional dependency or OS package is introduced by export or validation: both
 use Python's standard library and the existing pinned session runtime.
 
-The shared `turn-in` script is unchanged. Its thin Session 2 Bash gate uses the session lock
-to run a Python validator, with Git Bash only for that wrapper on Windows. Selected evidence
+The archived Session 2 Bash gate can be run directly. It uses the session lock to run a Python
+validator, with Git Bash only for that wrapper on Windows. Selected evidence
 under `exercises/runs/submission/` is included by a narrow session `.gitignore` exception.
 The gate verifies saved artifacts and independently regrades copies; it makes no model calls.
 Acceptance, quality scores and live verification remain separate. Synthetic/replay/outage
 evidence never awards a live pass.
 
-Native execution evidence for issue #193 must be attached to the exact implementation commit:
-
-| Platform | Current observation | Owner / missing evidence |
-| --- | --- | --- |
-| WSL2 | Agent's offline commands; not native Linux certification | Review command logs |
-| Native Linux (`platform:native-linux`) | Unverified until hosted job runs | Guilhem Busset: exact-head logs |
-| macOS (`platform:macos`) | Unverified until hosted job runs | Guilhem Busset: exact-head logs |
-| Native Windows (`platform:windows`) | Unverified until hosted job runs | Guilhem Busset: exact-head logs |
-
-The existing `student-setup.yml` installs twice on Linux, macOS and Windows; the new
-`session-tests.yml` Session 2 matrix executes export installation, offline exercise/runtime
-and actual gate tests on all three. To discharge each missing native observation, use matching
-exact-head hosted CI logs or, on that native OS, run the following from a fresh course clone:
+Issue #193 recorded the original native execution checks. To run them manually on Linux, macOS,
+or Windows, use the following commands from a fresh course clone:
 
 ```sh
 uv run --no-project --python 3.12 python setup/session-02-research-agents.py
 uv run --no-project --python 3.12 python setup/session-02-research-agents.py
-cd sessions/02-research-agents
+cd sessions/02-research-agents_bkp
 mise exec -- npm run typecheck
 mise exec -- npm test
 mise exec -- uv run --locked node --test tests/labs/tool-bridge.test.mjs
@@ -706,7 +686,4 @@ mise exec -- uv run --locked --group parallel pytest -n auto -m 'not live' tests
 
 The tests prepare disposable complete evidence and invoke the real gate, including via Git
 Bash on Windows. Installation may download dependencies; test execution denies Python and
-Node networking and supplies no model credentials. Keep exact commit, OS/Python/uv/Node/npm
-versions, both installation logs, test/gate status and final `git status --short`. Do not infer
-native execution from WSL or cross-platform typing. Required CI on the implementation head
-is reported by the loop engine; local selected-check success is not that remote result.
+Node networking and supplies no model credentials.

@@ -5,7 +5,7 @@ have a runnable program: Pi owns the conversation; the supplied adapter connects
 it to the model and meters requests. Today we build the harness before changing
 the prompt.” Driver A runs; driver B watches the trace and records the prediction.
 
-**Start/edit.** From the session folder (`sessions/02-research-agents/`), complete
+**Start/edit.** From the session folder (`sessions/02-research-agents_bkp/`), complete
 the session README setup first: pinned Node/Python, `uv sync --locked`, `npm ci`.
 Use `mise exec --` before commands if the pinned tools are not already on PATH.
 Open `exercises/harness/main.ts`: `const tools: AgentTool[] = [];` registers no

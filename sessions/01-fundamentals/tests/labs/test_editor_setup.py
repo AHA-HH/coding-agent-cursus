@@ -136,7 +136,8 @@ def test_editor_reports_errors_in_each_project_and_resolves_session_packages(ins
     repo, session, env, _ = installed_workspace
     workspace_path = REPO / "setup/cursus.code-workspace"
     workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
-    projects = {REPO, *(path.parent for path in REPO.glob("sessions/*/pyproject.toml"))}
+    projects = {REPO, *(path.parent for path in REPO.glob("sessions/*/pyproject.toml")
+                        if not path.parent.name.endswith("_bkp"))}
     configured = {(workspace_path.parent / folder["path"]).resolve() for folder in workspace["folders"]}
     assert projects <= configured, "every session needs a workspace folder for its own ty configuration"
     folders = [{"name": folder["name"], "uri": (repo / "setup" / folder["path"]).resolve().as_uri()}

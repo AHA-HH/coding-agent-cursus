@@ -36,6 +36,7 @@ paths = [
   "docs/session-02/*.md",
   "docs/adr/**",
   "setup/*.md",
+  "sessions/*_bkp/**",
   "tools/html-pages/research.md",
 ]
 
@@ -59,14 +60,14 @@ paths = [
   ".agents/skills/turn-in/**",
   ".claude/skills/turn-in/**",
   "sessions/*/exercises/turn-in-check.sh",
-  "sessions/02-research-agents/.gitignore",
+  "sessions/02-research-agents_bkp/.gitignore",
 ]
 
 # tests/sessions: the repository's rules for every session (ADR 0001): its Python imports nothing
 # from outside the session, and its default install stays light.
 [units.session-layout]
 paths = ["tests/sessions/**", "sessions/**/*.py", "sessions/*/pyproject.toml", "sessions/**/*.pth",
-         "sessions/02-research-agents/package*.json", "sessions/02-research-agents/mise.toml", "setup/cursus.code-workspace"]
+         "sessions/02-research-agents_bkp/package*.json", "sessions/02-research-agents_bkp/mise.toml", "setup/cursus.code-workspace"]
 
 # The implement loop engine tests run ship.sh, the loop guard and the hooks for real, check
 # setup/browser-libs.py against Playwright's package list, and plan against a few repo files.
@@ -93,11 +94,6 @@ paths = [
   "setup/editor.json",
   "tests/student_setup/**",
   "setup/session-01-fundamentals.sh",
-  "setup/session-02-research-agents.py",
-  "sessions/02-research-agents/package*.json",
-  "sessions/02-research-agents/exercises/fixed/check_setup.ts",
-  "sessions/02-research-agents/tsconfig.json",
-  "sessions/02-research-agents/tests/labs/*.ts",
   "setup/git-hooks.sh",
   ".githooks/**",
   "sessions/*/mise.toml",
@@ -142,23 +138,16 @@ types = ["**/*.py", "**/*.ts", "package*.json", "tsconfig.json", "pyproject.toml
 
 [sessions.parts.lessons]
 # The evidence deck re-runs the P00 lab it quotes.
-reads = ["cursus/**", "index.html", "tests/lessons/**", "exercises/p00-lab/**",
-         # Session 2 teaching demos execute completed checkpoints, seal/replay,
-         # tools, schemas, pinned rating support and controlled experiments.
-         "exercises/fixed/**", "exercises/cases/**", "package*.json", "mise.toml"]
+reads = ["cursus/**", "index.html", "tests/lessons/**", "exercises/p00-lab/**"]
 shared = []
 
 [sessions.parts.labs]
 # test_home_turn_in.py runs the real turn-in script and hooks; test_editor_setup.py and
 # test_p00_lab.py check the editor setup a student's installation and the exported lab carry
 # (ADR 0016).
-# Session 2's runtime integration tests consume the saved runtime/config and the
-# public offline ZIP under exercises/fixed/runtime/fixtures; exercises/** covers
-# those inputs as well as the cases, evaluator, schemas, bridge and adapter.
 reads = ["exercises/**", "tests/labs/**", ".gitignore", ".vscode/**", "package*.json", "tsconfig.json", "mise.toml"]
 shared = [
   "scripts/turn-in.sh", ".githooks/**",
-  "setup/session-02-research-agents.py",
   "ty.toml", ".vscode/**", "setup/cursus.code-workspace", "setup/editor.py", "setup/editor.json",
   "sessions/*/pyproject.toml",
 ]
@@ -187,9 +176,6 @@ shared = [
 ]
 
 [node.suites]
-research-loop = ["sessions/02-research-agents/cursus/demos/research-loop.html", "sessions/02-research-agents/cursus/fixtures/research-loop/**", "tools/html-pages/assets/**"]
-tool-bridge = ["sessions/02-research-agents/exercises/fixed/tools/**", "sessions/02-research-agents/exercises/fixed/bridge/**", "sessions/02-research-agents/exercises/fixed/corpus/audit.py", "sessions/02-research-agents/exercises/fixed/schemas/**", "sessions/02-research-agents/exercises/cases/**/corpus.json", "sessions/02-research-agents/exercises/cases/**/sources/**", "sessions/02-research-agents/package*.json", "sessions/02-research-agents/tsconfig.json"]
-model-adapter = ["sessions/02-research-agents/exercises/fixed/model/**", "sessions/02-research-agents/exercises/fixed/config/**", "sessions/02-research-agents/exercises/fixed/schemas/**", "sessions/02-research-agents/package*.json", "sessions/02-research-agents/tsconfig.json", "setup/session-02-research-agents.py"]
 # Session 1 decks: the deck, and the recordings, fixtures and lab files it quotes.
 opening-close = ["sessions/01-fundamentals/cursus/00-opening.html", "sessions/01-fundamentals/cursus/99-close.html"]
 sampler = ["sessions/01-fundamentals/cursus/01-sampler.html", "sessions/01-fundamentals/cursus/labs/tokenizer.html", "sessions/01-fundamentals/cursus/fixtures/*.json"]

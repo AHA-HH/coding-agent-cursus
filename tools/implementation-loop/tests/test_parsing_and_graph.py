@@ -27,6 +27,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(spec.branch, "feat/s1-widget-tokenizer")
         self.assertEqual(spec.declared_paths, ["sessions/01-fundamentals/cursus/labs/tokenizer.html"])
 
+    def test_session_inference_skips_backups(self):
+        issue = Issue.from_api({"number": 1, "labels": [{"name": "session:02"}],
+                                "body": "Refer to sessions/02-alpha_bkp when setting up sessions/02-beta."})
+        self.assertEqual(issue_parser.session_dir_for(issue, ["sessions/02-alpha_bkp"]), "sessions/02-beta")
+
     def test_ticking_does_not_change_the_hash(self):
         body = self.tokenizer.body
         ticked = issue_parser.tick(body, {"D1": "https://github.test/c/1", "A2": ""})

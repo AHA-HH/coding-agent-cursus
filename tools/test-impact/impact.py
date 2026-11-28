@@ -109,14 +109,21 @@ def load_map() -> dict:
         return tomllib.load(f)
 
 
+def archived_session_path(path: str) -> bool:
+    folder, _, session = path.partition("/")
+    return folder == "sessions" and session.partition("/")[0].endswith("_bkp")
+
+
 def discover_suites() -> list[str]:
-    return sorted(p.relative_to(ROOT).as_posix() for pattern in SUITE_GLOBS for p in ROOT.glob(pattern) if p.is_file())
+    suites = (p.relative_to(ROOT).as_posix() for pattern in SUITE_GLOBS for p in ROOT.glob(pattern) if p.is_file())
+    return sorted(suite for suite in suites if not archived_session_path(suite))
 
 
 def discover_parts() -> list[str]:
     """Each session's pytest parts: sessions/<NN>-*/tests/<part>, one folder per part (lessons, labs)."""
     return sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob("sessions/*/tests/*")
-                  if p.is_dir() and not p.name.startswith((".", "__")) and any(p.glob("test_*.py")))
+                  if p.is_dir() and not p.parents[1].name.endswith("_bkp")
+                  and not p.name.startswith((".", "__")) and any(p.glob("test_*.py")))
 
 
 def session_of(part: str) -> str:
@@ -127,7 +134,7 @@ def discover_pages() -> list[str]:
     files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     pages = []
     for name in sorted(set(files)):
-        if not PAGE_RE.match(name):
+        if not PAGE_RE.match(name) or archived_session_path(name):
             continue
         try:
             if MARKER.search((ROOT / name).read_text(encoding="utf-8")):

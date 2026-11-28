@@ -37,17 +37,18 @@ fi
 top=$(git rev-parse --show-toplevel 2>/dev/null) || die "Run this from inside a clone of the course repository."
 cd "$top"
 
-# Exactly one sessions/<NN>-*/exercises folder: the only path this script ever stages.
+# Exactly one active sessions/<NN>-*/exercises folder: the only path this script ever stages.
 shopt -s nullglob
 candidates=(sessions/"$nn"-*/exercises)
 shopt -u nullglob
 dirs=()
 # ${arr[@]+...}: an empty array is "unbound" under set -u in Bash < 4.4 (macOS ships 3.2).
 for d in ${candidates[@]+"${candidates[@]}"}; do
+  if [[ ${d%/exercises} == *_bkp ]]; then continue; fi
   if [ -d "$d" ] && [ ! -L "$d" ]; then dirs+=("$d"); fi
 done
 case ${#dirs[@]} in
-  0) die "No sessions/$nn-*/exercises/ folder in this repository. Check the session number." ;;
+  0) die "No active sessions/$nn-*/exercises/ folder in this repository. Check the session number." ;;
   1) ;;
   *) die "Several folders match sessions/$nn-*/exercises/ (${dirs[*]}); refusing to guess." ;;
 esac

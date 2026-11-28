@@ -1,4 +1,4 @@
-"""Install Session 2 from its local locks, then check offline readiness (all student OSes).
+"""Install the archived research-agents session and check offline readiness.
 
 uv run --no-project --python 3.12 python setup/session-02-research-agents.py
 Requires mise and uv from the existing student installer. No logins or API key required.
@@ -136,7 +136,7 @@ try {
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--session", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "sessions/02-research-agents")
+                        default=Path(__file__).resolve().parents[1] / "sessions/02-research-agents_bkp")
     parser.add_argument("--adapter-smoke", action="store_true", help="run the supplied adapter diagnostic")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--offline", action="store_true", help="use a local fake Responses endpoint")

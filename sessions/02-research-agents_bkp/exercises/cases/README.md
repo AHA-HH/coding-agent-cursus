@@ -66,7 +66,7 @@ assumptions, stale eligibility evidence, or duplicated experiment counting.
 algorithm. The asset tests check typed differences and span relationships, not
 prose wording. They do not implement the later runtime evaluator.
 
-From `sessions/02-research-agents/`, run:
+From `sessions/02-research-agents_bkp/`, run:
 
 ```sh
 uv run --locked pytest tests/labs/test_cases_ab.py

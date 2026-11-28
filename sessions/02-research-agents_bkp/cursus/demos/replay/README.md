@@ -12,7 +12,7 @@ checking locally. This replay cannot certify live autonomous research.” Driver
 continue alternating. Keep the single-agent program and fixed research prompt;
 this recovery block precedes prompt experiments.
 
-From `sessions/02-research-agents/`, use a fresh output name:
+From `sessions/02-research-agents_bkp/`, use a fresh output name:
 
 ```text
 mise exec -- uv run --locked python -m exercises.fixed.replay --run exercises/fixed/fixtures/faults/transient-read --out exercises/runs/outage-read-01

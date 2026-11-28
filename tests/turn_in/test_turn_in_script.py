@@ -166,7 +166,7 @@ class Sandbox:
         write(seed / self.exercises / "answer.txt", "initial answer\n")
         write(seed / self.exercises / "delete-me.txt", "obsolete\n")
         if nn == "02":
-            shutil.copyfile(ROOT / "sessions/02-research-agents/.gitignore",
+            shutil.copyfile(ROOT / "sessions/02-research-agents_bkp/.gitignore",
                             seed / f"sessions/{nn}-{slug}/.gitignore")
         write(seed / "sessions/08-other/exercises/other.txt", "other session\n")
         shutil.copytree(ROOT / ".githooks", seed / ".githooks")
@@ -492,6 +492,20 @@ git add -- ../../from-check.txt
         s.run("01", success=False)
         assert s.refs() == before
         s.assert_no_push()
+
+    def test_archived_session_is_ignored(self, tmp_path):
+        s = Sandbox(tmp_path)
+        write(s.repo / "sessions/02-archive_bkp/exercises/answer.txt", "archived\n")
+        write(s.repo / "sessions/01-fundamentals_bkp/exercises/answer.txt", "archived\n")
+        before = s.refs()
+        result = s.run("02", success=False)
+        assert "No active sessions/02-*/exercises/ folder" in result.stderr
+        assert s.refs() == before
+        s.assert_no_push()
+
+        s.edit()
+        s.run("01")
+        assert s.pushed_paths() == [s.exercises + "/answer.txt"]
 
     def test_unrelated_feature_commits_are_not_carried(self, tmp_path):
         s = Sandbox(tmp_path)

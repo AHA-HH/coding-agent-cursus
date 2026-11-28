@@ -10,7 +10,7 @@ then freeze code and compare prompts. No Session 1 or sibling inference reposito
 From a course clone, follow [repository setup](../../../setup/README.md#session-2-python-and-pi-toolchain)
 and run `uv run --no-project --python 3.12 python setup/session-02-research-agents.py` from its root.
 Run the helper twice to check rerun behaviour. Thereafter, commands below run from the session
-folder (`sessions/02-research-agents`), with its pinned runtimes on PATH (`mise exec --` can
+folder (`sessions/02-research-agents_bkp`), with its pinned runtimes on PATH (`mise exec --` can
 prefix each command). Python 3.12, uv 0.11.28, Node 24.15.0 and npm 11.12.1 are the local pins.
 
 Export into a new directory outside this session:
@@ -135,7 +135,10 @@ support. `--seal` cannot legitimize changed schedules, forged scores or incompat
 After any legitimate audit edit, reseal. Credentials belong only in your environment: never in
 prompts, source, notes, traces or `.env` files in the submission.
 
-## Turn in from the course clone
+## Original homework submission workflow
+
+The shared turn-in command skips this backup. The procedure below describes the original session.
+You can still run the offline gate above to check archived work.
 
 Use `/turn-in 02` in Claude Code, `$turn-in 02` in Codex, or from the repository root:
 
@@ -156,5 +159,5 @@ versions, experiment/settings/shared/public manifests, pinned cache, scripts (if
 scheduled attempt inputs/configs/reports/claims/traces/dispatches/reservations/accounting/scores,
 peer checklists, before/after/comparison outputs, `peer-audit.md` and `submission.json` hashes.
 Other generated `runs/` content (practice, backups, loose versions and private runs) stays ignored.
-Do not force-add it. Review `git status --short -- sessions/02-research-agents/exercises/`
+Do not force-add it. Review `git status --short -- sessions/02-research-agents_bkp/exercises/`
 from the root before submitting. Never include credentials or real student work in test fixtures.

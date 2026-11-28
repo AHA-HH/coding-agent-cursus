@@ -28,7 +28,8 @@ const subdirs = dir => {
     return [];
   }
 };
-export const suiteDirs = [testsDir, ...subdirs(sessionsDir).flatMap(session => subdirs(path.join(session, 'tests')))];
+const activeSessions = subdirs(sessionsDir).filter(session => !session.endsWith('_bkp'));
+export const suiteDirs = [testsDir, ...activeSessions.flatMap(session => subdirs(path.join(session, 'tests')))];
 
 /** Absolute paths of the suites in every suite directory. */
 export const discoverAllSuites = () => suiteDirs.flatMap(dir => discoverSuites(dir));

@@ -130,13 +130,14 @@ def mentioned_session_dirs(body: str) -> list[str]:
 
 
 def session_dir_for(issue: Issue, known_session_dirs: list[str]) -> str | None:
-    """The session folder of an issue labelled `session:NN`: an existing folder, else one the
+    """The active session folder of an issue labelled `session:NN`: an existing folder, else one the
     issue (or another issue in the run) names, else `sessions/NN`."""
     for label in issue.labels:
         if label.startswith("session:"):
             nn = label.split(":", 1)[1]
             for d in known_session_dirs + mentioned_session_dirs(issue.body):
-                if d.split("/")[-1].startswith(f"{nn}-"):
+                name = d.rsplit("/", 1)[-1]
+                if name.startswith(f"{nn}-") and not name.endswith("_bkp"):
                     return d
             return f"sessions/{nn}"
     return None

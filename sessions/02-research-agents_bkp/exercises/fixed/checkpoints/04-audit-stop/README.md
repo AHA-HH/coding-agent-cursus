@@ -1,7 +1,7 @@
 # 04 · Check numbers, recover once, stop explicitly — minutes 45–65
 
 This completed checkpoint, its helpers and synthetic scripts are public from
-the start. Commands below run from `sessions/02-research-agents` after its pinned
+the start. Commands below run from `sessions/02-research-agents_bkp` after its pinned
 setup. Driver A edits; driver B follows the evidence and stop decisions. Keep
 the saved prompt, model and settings fixed for the harness comparison.
 

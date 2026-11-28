@@ -5,7 +5,7 @@ read/search, claim–passage memory, numerical checking, recovery and stopping
 belong to the same runnable program. Leave its failing trace visible over the
 65–70 break. Prompt experiments start at 85, after this block.
 
-Commands run from `sessions/02-research-agents` after the
+Commands run from `sessions/02-research-agents_bkp` after the
 [pinned session setup](../../../../../setup/README.md). On all three student OSes,
 use the session's Node 24.15.0 and `uv run --locked`; no shell-specific copy or
 environment assignment is needed. New run/version names must be unused.

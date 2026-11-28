@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SESSION = ROOT / "sessions/02-research-agents"
+SESSION = ROOT / "sessions/02-research-agents_bkp"
 
 
 def test_node_runtime_and_dependency_pins_match_lock():
@@ -22,9 +22,9 @@ def test_node_runtime_and_dependency_pins_match_lock():
     assert package["dependencies"]["@earendil-works/pi-ai"] == package["dependencies"]["@earendil-works/pi-agent-core"]
 
 
-def test_scaffold_has_separate_student_and_supplied_work():
+def test_archive_keeps_its_material_and_stays_out_of_the_course_workspace():
     for folder in ("cursus", "exercises/harness", "exercises/prompts", "exercises/fixed",
                    "exercises/cases", "exercises/runs", "tests/labs"):
         assert (SESSION / folder).is_dir()
     workspace = json.loads((ROOT / "setup/cursus.code-workspace").read_text())
-    assert any((ROOT / "setup" / folder["path"]).resolve() == SESSION for folder in workspace["folders"])
+    assert all((ROOT / "setup" / folder["path"]).resolve() != SESSION for folder in workspace["folders"])

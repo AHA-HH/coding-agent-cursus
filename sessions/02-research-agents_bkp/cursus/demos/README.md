@@ -9,7 +9,7 @@ model efficacy, calibrated budget or classroom rehearsal is claimed.
 
 ## Prepare and inspect
 
-All commands below run from `sessions/02-research-agents/` after its pinned
+All commands below run from `sessions/02-research-agents_bkp/` after its pinned
 [setup](../../../../setup/README.md#session-2-python-and-pi-toolchain):
 Node 24.15.0, Python 3.12, locked uv and npm dependencies. Prefix commands with
 `mise exec --` if these tools are not already on PATH. Viewing HTML needs no

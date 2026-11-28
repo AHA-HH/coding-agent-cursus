@@ -1,5 +1,7 @@
 # Session 2 — Build an autonomous research harness
 
+This plan was used for the [archived research-agents session](../../sessions/02-research-agents_bkp/README.md).
+
 Locked teaching plan · 120 minutes · agreed 14 November 2026. This is the canonical
 session-2 design, replacing the earlier system tour in the course narrative.
 Implementation is pending. Numerical budgets remain subject to the documented pilot.
