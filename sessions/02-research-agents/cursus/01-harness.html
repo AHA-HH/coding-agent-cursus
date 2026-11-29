@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en" data-page-kind="deck" data-design-system="cursus">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside an agent harness</title>
+  <!-- shared-style:begin -->
+  <style>/* Shared editorial primitives. Keep content readable before enhancement. */
+:root {
+  color-scheme: dark;
+  --paper: #0A1013;
+  --sheet: #111B1F;
+  --ink: #E3ECE7;
+  --secondary: #A3B3AD;
+  --muted: #8FA39B;
+  --rule: #2B3B3F;
+  --faint: #18252A;
+  --accent: #3EC3A9;
+  --accent-soft: #153B35;
+  --amber: #E4A94A;
+  --amber-soft: #3D2F17;
+  --red: #F07A70;
+  --red-soft: #3F1F1C;
+  --on: #0A1013;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --space: clamp(1rem, 3vw, 2rem);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-block: 1rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.65 var(--sans); }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .15em; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+::selection { background: var(--accent); color: var(--paper); }
+.skip-link { position: absolute; top: .5rem; left: 1rem; padding: .5rem 1rem; background: var(--sheet); z-index: 10; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.shell { width: min(100% - 2rem, 72rem); margin-inline: auto; padding-block: var(--space); }
+.masthead { border-bottom: 1px solid var(--rule); padding-block: var(--space); margin-bottom: var(--space); }
+.eyebrow, .label { color: var(--accent); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); max-width: 20ch; margin: .5rem 0 1rem; }
+h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); margin-block: 0 1rem; }
+h3 { font-size: 1.25rem; margin-block: 0 .75rem; }
+p, ul, ol, pre, table, details { margin-block: 0 1.25rem; }
+li + li { margin-top: .5rem; }
+.lede { font-size: clamp(1.125rem, 2vw, 1.4rem); color: var(--secondary); max-width: 60ch; }
+.prose { max-width: 72ch; }
+.prose > section { margin-block: 2.5rem; }
+.muted, .source { color: var(--muted); }
+.source { font-size: .875rem; margin-top: 1.5rem; }
+.accent { color: var(--accent); }
+.amber { color: var(--amber); }
+.warning { color: var(--red); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space); }
+.grid > * { min-width: 0; }
+.process-figure { margin: 1.5rem 0; }
+.process-figure figcaption { color: var(--secondary); margin-bottom: 1rem; }
+.process { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+.process > li { position: relative; flex: 1 1 13rem; display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-width: 0; margin: 0; padding: 1.25rem .5rem 1.25rem 2rem; border-block: 1px solid var(--rule); }
+.process > li + li::before { content: "→"; position: absolute; left: .125rem; top: 50%; transform: translateY(-50%); color: var(--muted); font: 1.5rem var(--mono); }
+.process strong, .process-value { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.3; overflow-wrap: anywhere; }
+.process .metric { font-size: 3rem; margin: 0; }
+.process > li > span:last-child:not(.label) { color: var(--secondary); }
+@media (max-width: 599px) {
+  .process { flex-direction: column; gap: 2rem; }
+  .process > li { flex-basis: auto; padding-inline: .5rem; }
+  .process > li + li::before { content: "↓"; left: 50%; top: -1.75rem; transform: translateX(-50%); }
+}
+.panel { background: var(--sheet); border-top: 2px solid var(--rule); padding: var(--space); }
+.callout { border-left: 3px solid var(--accent); padding: .75rem 1.25rem; background: var(--sheet); margin-block: 1.5rem; }
+.callout > :last-child, .panel > :last-child { margin-bottom: 0; }
+code, pre, output, .metric { font-family: var(--mono); }
+code { font-size: .9em; overflow-wrap: anywhere; }
+pre { padding: 1.25rem; background: var(--sheet); border: 1px solid var(--rule); overflow-x: auto; line-height: 1.6; }
+pre code { overflow-wrap: normal; }
+.table-wrap { max-width: 100%; overflow-x: auto; margin-bottom: 1.25rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { text-align: left; color: var(--secondary); padding-bottom: .75rem; }
+th, td { padding: .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 650; }
+td code { overflow-wrap: normal; }
+details { border-block: 1px solid var(--rule); padding: 1rem 0; }
+summary { cursor: pointer; font-weight: 650; min-height: 44px; padding-block: .5rem; }
+details[open] summary { margin-bottom: 1rem; }
+button, input, select, textarea { font: inherit; }
+select, textarea, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) { max-width: 100%; min-height: 44px; padding: .5rem .75rem; color: var(--ink); background: var(--sheet); border: 1px solid var(--muted); border-radius: .2rem; }
+textarea { width: 100%; min-height: 7rem; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+button { min-height: 44px; min-width: 44px; padding: .5rem 1rem; border: 1px solid var(--muted); border-radius: .2rem; color: var(--ink); background: var(--sheet); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:disabled { color: var(--muted); cursor: default; border-color: var(--rule); }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); }
+label { display: block; font-weight: 650; margin-bottom: .5rem; }
+.metric { font-size: clamp(1.75rem, 4vw, 3rem); font-variant-numeric: tabular-nums; line-height: 1.2; margin-block: .5rem; }
+dl { margin: 0; }
+dd { margin-inline: 0; }
+meter, .meter { width: 100%; height: 1rem; }
+meter::-webkit-meter-bar { background: var(--faint); border: 1px solid var(--rule); border-radius: 0; }
+meter::-webkit-meter-optimum-value { background: var(--accent); }
+meter::-webkit-meter-suboptimum-value { background: var(--amber); }
+meter::-webkit-meter-even-less-good-value { background: var(--red); }
+meter::-moz-meter-bar { background: var(--accent); }
+meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--amber); }
+meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--red); }
+svg { display: block; max-width: 100%; height: auto; }
+svg text { fill: var(--ink); font-family: var(--sans); }
+svg .mono { font-family: var(--mono); }
+svg line { stroke: var(--rule); }
+.f-ink { fill: var(--ink); } .f-secondary { fill: var(--secondary); } .f-muted { fill: var(--muted); }
+.f-paper { fill: var(--paper); } .f-sheet { fill: var(--sheet); } .f-rule { fill: var(--rule); } .f-faint { fill: var(--faint); }
+.f-accent { fill: var(--accent); } .f-accent-soft { fill: var(--accent-soft); }
+.f-amber { fill: var(--amber); } .f-amber-soft { fill: var(--amber-soft); }
+.f-red { fill: var(--red); } .f-red-soft { fill: var(--red-soft); } .f-on { fill: var(--on); } .f-none { fill: none; }
+.s-ink { stroke: var(--ink); } .s-secondary { stroke: var(--secondary); } .s-muted { stroke: var(--muted); }
+.s-rule { stroke: var(--rule); } .s-accent { stroke: var(--accent); } .s-amber { stroke: var(--amber); }
+.s-red { stroke: var(--red); } .s-sheet { stroke: var(--sheet); } .s-none { stroke: none; }
+footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; color: var(--muted); font-size: .875rem; }
+[data-slide] { padding: var(--space); background: var(--sheet); border-top: 2px solid var(--rule); margin-block: 0 1.5rem; scroll-margin-top: 1rem; }
+[data-slide] .panel, [data-slide] pre { background: var(--paper); }
+[data-slide] > :last-child { margin-bottom: 0; }
+[data-deck-nav] { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding-block: .5rem; }
+[data-slide-status] { color: var(--secondary); font: .875rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+@media screen and (min-width: 800px) and (min-height: 600px) {
+  [data-deck-paged] .shell { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .75rem; padding-block: .75rem; }
+  [data-deck-paged] .masthead { margin: 0; padding: 0 0 .5rem; }
+  [data-deck-paged] .masthead .eyebrow { margin-bottom: .25rem; }
+  [data-deck-paged] .masthead h1 { max-width: none; font-size: clamp(1.5rem, 2.5vw, 2rem); margin: 0 0 .25rem; }
+  [data-deck-paged] .masthead .lede { max-width: none; font-size: 1rem; margin: 0; }
+  [data-deck-paged] [data-deck] { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem; }
+  [data-deck-paged] [data-slide] { grid-area: 1 / 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 1.25rem 1.5rem; }
+  [data-deck-paged] [data-slide] { display: flex; flex-direction: column; justify-content: safe center; }
+  /* Keep intrinsic content height so dense slides scroll from their first line. */
+  [data-deck-paged] [data-slide] > * { flex-shrink: 0; }
+  [data-deck-paged] [data-slide] h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
+  [data-deck-paged] [data-slide] > .eyebrow { margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] > .callout { margin-block: .5rem; padding-block: .5rem; }
+  [data-deck-paged] [data-deck-nav] { grid-area: 2 / 1; }
+  [data-deck-paged] footer { margin: 0; padding-top: .5rem; }
+  [data-deck-paged] .process-figure { margin-block: .5rem; }
+  [data-deck-paged] .process-figure figcaption { margin-bottom: .5rem; }
+  [data-deck-paged] .process { margin-bottom: .5rem; }
+  [data-deck-paged] .process > li { padding-block: .5rem; }
+  [data-deck-paged] .process strong, [data-deck-paged] .process-value { font-size: clamp(1.35rem, 2.4vw, 1.95rem); }
+  [data-deck-paged] .process > li > span:last-child:not(.label) { font-size: 1.125rem; }
+  [data-deck-paged] .process .metric { font-size: 2.25rem; }
+}
+/* components:begin */
+/* Shared interaction components; contracts in GUIDE.md, Interaction components. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+[data-predict], [data-formula], [data-stepper] { margin-block: 1.5rem; }
+[data-predict-question] { margin: 0 0 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: .2rem; min-width: 0; }
+[data-predict-question] legend { font-weight: 650; padding-inline: .25rem; }
+[data-predict-question] .choice { display: flex; align-items: center; gap: .75rem; margin: 0; }
+[data-predict-question] .choice + .choice { margin-top: .25rem; }
+[data-predict-question] .choice label { flex: 1 1 auto; min-width: 0; margin: 0; padding-block: .5rem; font-weight: 400; cursor: pointer; }
+[data-predict] input[type="radio"] { flex: none; width: 44px; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+[data-predict] input[type="radio"]:disabled, [data-predict] input[type="radio"]:disabled + label { cursor: default; }
+[data-predict-result] { margin: 1rem 0 .5rem; color: var(--ink); font-weight: 650; }
+[data-predict-result]:empty { display: none; }
+[data-predict-answer] { margin-top: 1rem; padding: .75rem 1rem; border-left: 3px solid var(--accent); background: var(--paper); }
+[data-predict-answer] > :last-child { margin-bottom: 0; }
+.predict-actions, .formula-row, [data-step-controls] { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+[data-predict-status], [data-step-status] { margin: .75rem 0 0; color: var(--ink); font: .875rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+figure:has(> [data-prob-chart]) { margin-inline: 0; }
+figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-bottom: 1rem; }
+[data-prob-chart] { list-style: none; padding: 0; margin: 0 0 1rem; }
+[data-prob-row] { display: grid; grid-template-columns: clamp(4.5rem, 25%, 9rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: .75rem; }
+[data-prob-row] + [data-prob-row] { margin-top: .5rem; }
+[data-prob-label] { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+[data-prob-row][data-highlight] [data-prob-label] { font-weight: 700; }
+[data-prob-value] { grid-column: 3; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.prob-bar { grid-column: 2; width: 100%; height: 1rem; overflow: visible; }
+[data-formula] output { display: block; margin-block: .5rem 1rem; color: var(--ink); overflow-wrap: anywhere; }
+[data-step-stage] { padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: .2rem; min-height: 44px; }
+[data-step-stage] > [data-step] > :last-child { margin-bottom: 0; }
+[data-step-stage] > [data-step] + [data-step] { margin-top: 1.25rem; }
+[data-step-controls] { margin-top: .75rem; }
+[data-step-controls] [data-step-status] { margin: 0; }
+@media print {
+  [data-predict-answer][hidden], [data-stepper] [data-step][hidden] { display: block !important; }
+  .predict-actions, [data-predict-status], [data-step-controls], [data-formula-reset] { display: none !important; }
+}
+/* components:end */
+@media (prefers-reduced-motion: no-preference) {
+  button, a { transition: color .15s ease, border-color .15s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  :root { color-scheme: light; --paper: #fff; --sheet: #fff; --ink: #14212B; --secondary: #34443D; --muted: #46584F; --rule: #BBC8C0; --faint: #E4EAE5; --accent: #086553; --accent-soft: #D2EAE2; --amber: #80510C; --amber-soft: #F3E4C6; --red: #A32922; --red-soft: #F6DAD5; --on: #fff; }
+  body { font-size: 11pt; }
+  .shell { width: 100%; padding: 0; }
+  .skip-link, [data-deck-nav], .lab-controls { display: none !important; }
+  [data-slide][hidden], [data-slide] { display: block !important; min-height: 0 !important; break-before: page; margin: 0; }
+  [data-slide]:first-of-type { break-before: auto; }
+  h1, h2, h3, summary { break-after: avoid; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre code { overflow-wrap: anywhere; }
+  .table-wrap { overflow: visible; }
+  tr, .callout, .panel { break-inside: avoid; }
+  /* Modern browsers expose closed disclosure content without JavaScript. */
+  details::details-content { display: block; content-visibility: visible; height: auto; }
+  details > :not(summary) { display: block !important; }
+  a { color: inherit; }
+}
+</style>
+  <!-- shared-style:end -->
+  <style>/* Page-specific layout for Session 2's harness deck; uses the shared tokens. */
+.cite { color: var(--muted); font-size: .875rem; line-height: 1.5; margin: .75rem 0 0; padding-top: .5rem; border-top: 1px solid var(--rule); }
+.cite cite { font-style: normal; color: var(--secondary); }
+.discipline { margin: 0 0 1.25rem; padding-left: 1.25rem; border-left: 4px solid var(--accent); font-size: clamp(1.75rem, 3.4vw, 2.75rem); font-weight: 700; line-height: 1.2; max-width: 28ch; }
+.discipline p { margin: 0; }
+.byline { margin: 0; color: var(--secondary); font: 600 1.0625rem/1.5 var(--mono); }
+.byline strong { color: var(--ink); }
+.band { margin: 0; padding: .75rem 1.25rem; border: 1px solid var(--accent); border-left-width: 6px; color: var(--accent); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 700; line-height: 1.3; }
+/* The Riemann timeline: four columns, then two, then one. */
+.process.rh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.process.rh > li { justify-content: flex-start; }
+@media (max-width: 1099px) { .process.rh { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .process.rh { grid-template-columns: minmax(0, 1fr); } }
+/* Harness²: the score bars beside what the agent may rewrite. */
+.h2-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem 2.5rem; align-items: start; }
+@media (max-width: 899px) { .h2-grid { grid-template-columns: minmax(0, 1fr); } }
+.bars { margin: 0; }
+.bars figcaption { color: var(--secondary); margin-bottom: .75rem; }
+.bar-row { display: grid; grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr) 6rem; align-items: center; gap: .75rem; }
+.bar-row + .bar-row { margin-top: .6rem; }
+.bar-label { font-weight: 650; }
+.bar-track { height: 1.6rem; background: var(--faint); border: 1px solid var(--rule); }
+.bar-fill { display: block; height: 100%; width: calc(var(--v) * 1%); background: var(--muted); }
+.bar-row.after .bar-fill { background: var(--accent); }
+.bar-value { font: 700 1.25rem/1 var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bar-value small { color: var(--secondary); font-size: .8rem; font-weight: 600; }
+.bar-scale { display: grid; grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr) 6rem; gap: .75rem; margin-top: .3rem; color: var(--muted); font: .8125rem/1.4 var(--mono); }
+.bar-scale span:nth-child(2) { display: flex; justify-content: space-between; }
+.delta { margin: .75rem 0 0; color: var(--accent); font-size: 1.35rem; font-weight: 700; }
+.chips { list-style: none; padding: 0; margin: .5rem 0 .9rem; display: flex; flex-wrap: wrap; gap: .45rem; }
+.chips li { margin: 0; padding: .3rem .7rem; border: 1.5px solid var(--accent); background: var(--accent-soft); font-weight: 600; }
+.chips.muted-chips li { border-color: var(--muted); background: var(--paper); }
+.frozen { margin: 0; padding: .45rem .8rem; border: 1.5px dashed var(--muted); color: var(--secondary); font: 600 1rem/1.4 var(--mono); }
+/* The launch command, one group of flags per row, each with what it does. */
+.cmd { margin: 0; }
+.cmd figcaption { color: var(--secondary); margin-bottom: .5rem; }
+.cmd-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .25rem 1.5rem; align-items: baseline; padding: .4rem .75rem; border-left: 4px solid var(--rule); }
+.cmd-row + .cmd-row { margin-top: .3rem; }
+.cmd-row > code { font-size: .95rem; overflow-wrap: anywhere; }
+.cmd-row > span { color: var(--secondary); font-size: 1.05rem; }
+.cmd-row.off { border-left-color: var(--red); }
+.cmd-row.off > span { color: var(--red); }
+.cmd-row.ours { border-left-color: var(--accent); background: var(--accent-soft); }
+.cmd-row.ours > span { color: var(--ink); font-weight: 650; }
+@media (max-width: 799px) { .cmd-row { grid-template-columns: minmax(0, 1fr); } }
+/* Gaps and parts: what the model cannot do alone, and the part that fixes it. */
+.gaps th, .gaps td { padding: .5rem .75rem; font-size: 1.15rem; }
+.gaps th { color: var(--secondary); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.gaps td:first-child { color: var(--ink); }
+.gaps td.step { font: 700 1rem/1.4 var(--mono); color: var(--accent); width: 4.5rem; }
+/* Conditions strip: what you ask, what happens without the part, what happens with it. */
+.cond { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem 1.25rem; margin: 0 0 .5rem; }
+.cond.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cond > div { margin: 0; padding-top: .45rem; border-top: 2px solid var(--rule); min-width: 0; }
+.cond dt { color: var(--secondary); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.cond dd { margin: .2rem 0 0; font-size: 1.15rem; line-height: 1.4; }
+.cond .bad { border-top-color: var(--red); }
+.cond .bad dt { color: var(--red); }
+.cond .good { border-top-color: var(--accent); }
+.cond .good dt { color: var(--accent); }
+@media (max-width: 799px) { .cond, .cond.two { grid-template-columns: minmax(0, 1fr); } }
+.do { margin: .25rem 0 0; color: var(--secondary); font-size: 1rem; }
+.do b { color: var(--ink); }
+.risk { margin: .4rem 0 0; padding: .4rem .9rem; border-left: 4px solid var(--red); background: var(--red-soft); color: var(--ink); font-weight: 600; }
+/* The harness diagram, repeated on every step slide: parts already built, the part built now, parts to come. */
+.spine-wrap { margin: 0 0 .6rem; overflow-x: auto; }
+.spine { width: 100%; height: auto; max-height: max(9rem, calc(100vh - 30rem)); }
+.spine .band { fill: var(--faint); stroke: var(--rule); stroke-width: 1.5; }
+.spine .lbl { font: 600 12px var(--mono); fill: var(--secondary); letter-spacing: .08em; text-transform: uppercase; }
+.spine .box { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+.spine .t { font: 650 15px var(--sans); fill: var(--ink); }
+.spine .s { font: 500 13px var(--sans); fill: var(--secondary); }
+.spine .tag { font: 600 12.5px var(--mono); fill: var(--secondary); }
+.spine .edge { fill: none; stroke: var(--muted); stroke-width: 2; }
+.spine .head { fill: var(--muted); }
+.spine .chip rect { fill: var(--paper); stroke: var(--muted); stroke-width: 1.25; }
+.spine .chip text { font: 600 12.5px var(--mono); fill: var(--ink); }
+.spine .now .box, .spine .chip.now rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+.spine .now .edge { stroke: var(--accent); }
+.spine .now .head { fill: var(--accent); }
+.spine .now .s, .spine .now .tag { fill: var(--ink); }
+.spine .next .box, .spine .chip.next rect { fill: none; stroke: var(--rule); stroke-dasharray: 5 4; }
+.spine .next .edge { stroke: var(--rule); stroke-dasharray: 5 4; }
+.spine .next .head { fill: var(--rule); }
+.spine .next text, .spine .chip.next text { fill: var(--muted); }
+@media screen and (max-width: 799px), screen and (max-height: 599px) {
+  .spine { min-width: 52rem; max-height: none; }
+}
+/* Context: what one model call would send against the 2,000-token cap, for each strategy. */
+.ctx { margin: 0 0 .4rem; }
+.ctx-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 20rem); gap: .25rem 1rem; align-items: center; }
+.ctx-row + .ctx-row { margin-top: .2rem; }
+.ctx-name { font: 600 .8125rem/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--secondary); }
+.ctx-name.bad { color: var(--red); }
+.ctx-name.good { color: var(--accent); }
+.ctx-out { font-size: 1.05rem; line-height: 1.35; }
+.ctx-out .no { color: var(--red); }
+.ctx-out b { color: var(--accent); }
+.ctx-bar { width: 100%; height: auto; max-height: 3rem; }
+.ctx-bar .seg { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+.ctx-bar .seg.last { fill: var(--accent-soft); stroke: var(--accent); }
+.ctx-bar .seg.over { fill: var(--red-soft); stroke: var(--red); }
+.ctx-bar .seg.gone { fill: none; stroke: var(--rule); stroke-dasharray: 5 4; }
+.ctx-bar .seg.sum { fill: var(--amber-soft); stroke: var(--amber); }
+.ctx-bar .cap { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ctx-bar .t { font: 600 13px var(--sans); fill: var(--ink); }
+.ctx-bar .m { font: 600 12px var(--mono); fill: var(--secondary); }
+.ctx-bar .gone-t { font: 600 13px var(--sans); fill: var(--muted); }
+@media (max-width: 799px) { .ctx-row { grid-template-columns: minmax(0, 1fr); } }
+/* The close: what we built beside what a real harness also needs. */
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2.5rem; margin-bottom: .9rem; }
+.two-col h3 { margin-bottom: .4rem; font-size: 1.05rem; color: var(--secondary); font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 799px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+/* Speaker notes, as in Session 1: at the bottom of the slide, collapsed. */
+.speaker-notes { margin: .75rem 0 0; padding: 0; border-top: 1px dashed var(--rule); border-bottom: 0; font-size: .9375rem; line-height: 1.55; }
+.speaker-notes > summary { min-height: 44px; padding-block: .6rem 0; color: var(--muted); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .06em; }
+.speaker-notes[open] > summary { margin-bottom: .5rem; }
+.notes-body { max-height: min(40vh, 22rem); overflow-y: auto; overflow-wrap: anywhere; padding: .25rem .75rem .25rem 0; color: var(--secondary); }
+.notes-body p, .notes-body ul, .notes-body dl { margin-bottom: .6rem; }
+.notes-body > :last-child { margin-bottom: 0; }
+.notes-body li + li { margin-top: .2rem; }
+.notes-body strong { color: var(--ink); }
+.notes-prompt pre { margin: .4rem 0 .8rem; padding: .75rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.5 var(--mono); }
+.notes-prompt button { margin-left: .4rem; }
+@media screen and (min-width: 800px) and (min-height: 600px) and (max-height: 820px) {
+  [data-deck-paged] [data-slide] { font-size: 1rem; line-height: 1.5; }
+}
+@media screen and (min-width: 800px) and (min-height: 600px) {
+  [data-deck-paged] .masthead .lede { display: none; }
+  [data-deck-paged] [data-slide] { position: relative; }
+  [data-deck-paged] [data-slide] h2 { font-size: clamp(1.6rem, 2.6vw, 2.35rem); margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] p, [data-deck-paged] [data-slide] ul, [data-deck-paged] [data-slide] ol { margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] .process-figure { margin-block: .5rem .6rem; }
+  [data-deck-paged] [data-slide] .process > li { padding-block: .6rem; }
+  [data-deck-paged] [data-slide] .rh { gap: .5rem; }
+  [data-deck-paged] [data-slide] .rh > li { padding-inline: 1.75rem .25rem; }
+  [data-deck-paged] [data-slide] .rh strong { font-size: clamp(1.1rem, 1.6vw, 1.4rem); }
+  [data-deck-paged] [data-slide] > .discipline { margin-block: .5rem 1.25rem; }
+  [data-deck-paged] [data-slide] > .speaker-notes { margin-top: auto; }
+}
+@media print {
+  .notes-body { max-height: none; overflow: visible; color: inherit; }
+  .spine { min-width: 0; }
+}
+</style>
+  <meta name="cursus-theme-sha256" content="e7c68aab92bb43799e27bdb9f98e0a0bd2992a7a2d983d889c0b6b306f1511f5">
+  <meta name="cursus-script-sha256" content="7ff3abc6b625adc1137abf124a18271a847d2f3a139724f99eeb8e6ae6a74986">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to slides</a>
+  <div class="shell">
+    <header class="masthead">
+      <p class="eyebrow">Research agents · The harness</p>
+      <h1 id="deck-title">Inside an agent harness</h1>
+      <p class="lede">Two results from this autumn, then a harness built live in Pi, one part at a time.</p>
+    </header>
+    <main id="content" data-deck tabindex="-1" aria-labelledby="deck-title">
+      <section id="title" data-slide tabindex="-1" aria-labelledby="title-title">
+        <p class="eyebrow">Session 2 · Research agents</p>
+        <h2 id="title-title">Inside an agent harness</h2>
+        <blockquote class="discipline">
+          <p>Today we build a harness, part by part, and watch what each part fixes.</p>
+        </blockquote>
+        <p class="byline"><strong>Guilhem Busset</strong> · Sr SDM, Amazon · Science and Engineering lead, Transportation Network Design</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> last session ended on one line: next time, we build a research harness. In Act III you saw that an agent is a model plus a harness, and that the harness is everything but the model: it builds what the model reads, runs the tools the model asks for, and loops until the job is done.</p>
+            <p>Today we stop looking at harnesses from the outside. We start from a model that can only answer text, and we add the parts one at a time, live, in about a hundred lines of code. Each time, I first show what fails without the part, then we add it and run the same request again.</p>
+            <p>You will not need to write TypeScript. Watch what each part changes in what the model sees and in what it can do.</p>
+            <p><strong>Transition:</strong> “First, two results from the last weeks that show why the harness matters.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="riemann" data-slide tabindex="-1" aria-labelledby="riemann-title">
+        <p class="eyebrow">Where agents are now · Mathematics</p>
+        <h2 id="riemann-title">A proof of the Riemann hypothesis, made with Claude and checked by Lean.</h2>
+        <figure class="process-figure">
+          <ol class="process rh" aria-label="From the statement in 1859 to the shorter Lean proofs in November 2026">
+            <li><span class="label">1859</span><strong>Riemann states it</strong><span>where the zeros of ζ lie</span></li>
+            <li><span class="label">6 Oct – 16 Nov 2026</span><strong>Alpöge works with Claude</strong><span>a Lean proof, about 17 million lines</span></li>
+            <li><span class="label">21 Nov</span><strong>Lean FRO and Mathlib verify it</strong><span>the classical case, against Mathlib’s statement</span></li>
+            <li><span class="label">25 Nov</span><strong>Shorter versions</strong><span>300,000 and 76,000 lines</span></li>
+          </ol>
+        </figure>
+        <p class="band">What kept one proof going for 41 days?</p>
+        <p class="cite">Sources: Lean FRO and Mathlib, <a href="https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"><cite>Lean verification of the Riemann Hypothesis</cite></a>; L. Sernau, <a href="https://github.com/lsernau/grh-lean"><cite>grh-lean</cite></a>; <a href="https://en.wikipedia.org/wiki/Alp%C3%B6ge%27s_proof_of_the_Riemann_hypothesis">Wikipedia</a>; 2026.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> the most famous open problem in mathematics. Riemann stated it in 1859: the nontrivial zeros of the zeta function lie on one line, which says how regularly the primes are spread.</p>
+            <p>From 6 October to 16 November 2026, Levent Alpöge, a mathematician at Anthropic, worked with Claude. The result is a proof in Lean of about 17 million lines, covering the classical hypothesis and the generalized one for Dirichlet L-functions, released on 20 November. The next day the Lean FRO and the Mathlib Initiative said they had verified the classical case, against the statement already in Mathlib, written by people; Andrew Sutherland at MIT checked the generalized one. On 25 November Luke Sernau published two shorter versions, 300,000 and 76,000 lines.</p>
+            <p>Two cautions, as of 28 November 2026: no complete human-readable account exists yet, and the Wall Street Journal reports that Claude did not work alone: Alpöge steered it.</p>
+            <p><strong>Predict:</strong> read the band. “A model answers one request at a time. What else did those 41 days need?” Take three answers. Listen for: a checker that runs Lean, files that keep the work, many sessions, a person steering. Each is a harness part.</p>
+            <p><strong>Transition:</strong> “Second result: what happens when you change only the harness.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="harness2" data-slide tabindex="-1" aria-labelledby="harness2-title">
+        <p class="eyebrow">Where agents are now · Harnesses</p>
+        <h2 id="harness2-title">Google froze the model and improved only its harness.</h2>
+        <div class="h2-grid">
+          <figure class="bars">
+            <figcaption>Office, web and code tasks (WorkBuddy-Bench), GLM-5 in OpenCode, mean of 3 runs</figcaption>
+            <div class="bar-row"><span class="bar-label">Its harness</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--v: 64.2"></span></span><span class="bar-value">64.2<small> ±1.4</small></span></div>
+            <div class="bar-row after"><span class="bar-label">After one Harness² step</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--v: 75.7"></span></span><span class="bar-value">75.7<small> ±2.2</small></span></div>
+            <div class="bar-scale" aria-hidden="true"><span></span><span><span>0</span><span>100</span></span><span></span></div>
+            <p class="delta">+11.5 points, same weights</p>
+          </figure>
+          <div>
+            <p class="label">What a second model may change</p>
+            <ul class="chips" aria-label="The eight harness parts Harness² may edit">
+              <li>System prompt</li><li>Guardrails</li><li>Memory</li><li>Skills</li><li>Tool guidance</li><li>Scripts</li><li>Sub-agents</li><li>Plugins</li>
+            </ul>
+            <p class="frozen">GLM-5’s weights: frozen</p>
+          </div>
+        </div>
+        <p class="cite">Source: R. Xu et al., Google Cloud AI Research and Northwestern University, <cite>Harness²: Recursive Agent Harnessing for an Open World</cite>, <a href="https://arxiv.org/abs/2610.14224">arXiv:2610.14224</a>, 2026; code at <a href="https://github.com/google-research/harness2">github.com/google-research/harness2</a>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> Harness², from Google Cloud AI Research and Northwestern University, released with its code under Apache 2.0 on 9 October 2026. Two models. The executor, here GLM-5 inside OpenCode, does the task, and its weights never change. A second model, the editor (Claude Opus 4.8 in the paper), reads how the executor worked and proposes edits to its harness: the eight parts on the chips. Each edit is tried on the same task and only what helped is kept. They call it Propose, Probe, Compose; it needs no answer key.</p>
+            <p>Point at the bars: office, web and code tasks. 64.2 with the stock harness, 75.7 after one improvement step, mean of three runs, the spread after each value. Gemini 3.5 Flash in OpenCode goes from 72.4 to 77.5. These are the authors’ numbers; independent reproductions will matter.</p>
+            <p>Point at the chips: a harness is not one fixed program. It is a set of parts you can edit, and editing them alone moved the score by 11.5 points.</p>
+            <p><strong>Transition:</strong> “Before anyone can improve those parts, someone has to write them. Today we write the core ones ourselves.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="gaps" data-slide tabindex="-1" aria-labelledby="gaps-title">
+        <p class="eyebrow">Agent = model + harness</p>
+        <h2 id="gaps-title">What the model can’t do alone, and the part that fixes it.</h2>
+        <div class="table-wrap">
+          <table class="gaps">
+            <thead><tr><th scope="col">Alone, the model</th><th scope="col">The part we add</th><th scope="col">Step</th></tr></thead>
+            <tbody>
+              <tr><td>can’t see your files</td><td>tools: <code>read_file</code>, <code>write_file</code></td><td class="step">1</td></tr>
+              <tr><td>can’t run code, so it guesses</td><td>a tool: <code>shell</code></td><td class="step">2</td></tr>
+              <tr><td>fails when its window fills</td><td>a hook: drop or summarize</td><td class="step">3</td></tr>
+              <tr><td>does everything in one window</td><td>a tool: <code>subagent</code></td><td class="step">4</td></tr>
+              <tr><td>starts every session blank</td><td>a tool and a file: <code>remember</code></td><td class="step">5</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> this is today’s plan. A model reads one request and writes one reply. Everything on the left is something it cannot do on its own.</p>
+            <p>Read the rows. It cannot see your files: we give it tools to read and write them. It cannot run code, so on anything that needs computing it guesses: we give it a shell. Its window is finite: when the conversation outgrows it, requests fail, so the harness has to choose what to send. That is a hook: our code, run by Pi before every model call. It does everything in one window, so every script and output piles up there: a sub-agent is another agent with its own window. And every new session starts blank: memory is a file the harness reads back in.</p>
+            <p>The loop itself, call the model, run the tool, call again, we do not write: Pi gives it to us. Step 0 is the model alone, to see the gaps first.</p>
+            <p><strong>Predict:</strong> “Which row will take the most code?” Most say the sub-agents. Keep the answer for Step 4.</p>
+            <p><strong>Transition:</strong> “Here is the harness we start from.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="pi" data-slide tabindex="-1" aria-labelledby="pi-title">
+        <p class="eyebrow">The build · Pi</p>
+        <h2 id="pi-title">Pi runs the loop. We start from an empty extension.</h2>
+        <figure class="cmd">
+          <figcaption>What <code>npm run pi</code> starts, main flags</figcaption>
+          <div class="cmd-row"><code>cd workspace &amp;&amp; pi</code><span>Pi runs the loop, in <code>workspace/</code></span></div>
+          <div class="cmd-row off"><code>--no-builtin-tools --no-context-files --no-extensions …</code><span>off: Pi’s own tools, AGENTS.md, add-ons</span></div>
+          <div class="cmd-row"><code>--model openai/gpt-5.4-mini --system-prompt "You are a research assistant. Be concise."</code><span>a small, fast model; a one-line system prompt</span></div>
+          <div class="cmd-row ours"><code>-e ../scratch.ts</code><span>our parts: empty, for now</span></div>
+        </figure>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> Pi is an open-source coding agent built to be extended; out of the box it is a harness like Claude Code or Codex. We keep its loop, its terminal and its model call, and switch off the rest: its read, bash, edit and write tools, AGENTS.md, extensions, skills, MCP servers. Any model works, since Pi talks to most providers; a small, fast one keeps the live steps quick, and the parts we build are the same for Claude.</p>
+            <p>Our parts go in <code>scratch.ts</code>, a Pi extension: for now, the imports and an empty function. After each edit, <code>/reload</code> loads the new version and keeps the conversation.</p>
+            <p><strong>Do:</strong> at the repository root, with <code>OPENAI_API_KEY</code> set. Editor with <code>scratch.ts</code> on the left, Pi on the right.</p>
+            <div class="notes-prompt">
+              <p>Start Pi on the scratch file: <button type="button" data-copy="pi-launch" data-copy-what="the launch command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="pi-launch">cd sessions/02-research-agents/cursus/demos/harness &amp;&amp; mise exec -- npm run --silent pi</pre>
+            </div>
+            <p>Point at the header: under Extensions, only <code>scratch.ts</code>. Ignore the fd and ripgrep warnings: they belong to Pi’s own search tools, which are off.</p>
+            <p>Fallbacks: if an edit breaks, copy that step’s block from <code>solution.ts</code>; if the network fails, open the rehearsal you exported before class.</p>
+            <p><strong>Transition:</strong> “Step 0: the model alone.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-model" data-slide tabindex="-1" aria-labelledby="step-model-title">
+        <p class="eyebrow">Step 0 · The model alone</p>
+        <h2 id="step-model-title">Alone, the model answers from its training, or not at all.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 0: the model alone.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="now"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip next"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="now"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip next"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="next"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <text class="tag" x="96" y="139">none yet</text>
+        <g class="now"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="now"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="now"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="next"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <dl class="cond two">
+          <div><dt>You ask</dt><dd>“What is in README.md?”</dd></div>
+          <div class="bad"><dt>It</dt><dd>can’t see the folder</dd></div>
+          <div><dt>You ask</dt><dd>“How many primes are there below 1,234,567?”</dd></div>
+          <div class="bad"><dt>It</dt><dd>guesses: nothing checks the number</dd></div>
+        </dl>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> the diagram is the harness we will fill in. For now only the model, the system prompt and the conversation are lit: Pi sends them, the model writes text back, and with no tool call that text is the reply. The dashed parts come later.</p>
+            <p><strong>Do:</strong> in Pi, ask each line below. A sanity check first, then two questions it cannot answer well.</p>
+            <div class="notes-prompt">
+              <p>First: <button type="button" data-copy="s0-one" data-copy-what="the first question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s0-one">What is 1 + 1?</pre>
+              <p>Then: <button type="button" data-copy="s0-readme" data-copy-what="the README question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s0-readme">What is in README.md?</pre>
+              <p>Then: <button type="button" data-copy="s0-primes" data-copy-what="the primes question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s0-primes">How many primes are there below 1,234,567?</pre>
+            </div>
+            <p>Point at the README answer: it says it cannot see files, or it invents a README. Point at the prime count: an estimate, perhaps from x/ln x, perhaps a confident number. Write it on the board; do not say yet whether it is right.</p>
+            <p><strong>Predict:</strong> “Is its count right?” Show of hands.</p>
+            <p><strong>Transition:</strong> “It cannot see the folder. First part: tools to read and write files.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-files" data-slide tabindex="-1" aria-labelledby="step-files-title">
+        <p class="eyebrow">Step 1 · Tools: files</p>
+        <h2 id="step-files-title">A tool: what the model reads about it, and code the harness runs.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 1: tools for files.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="done"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip next"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="done"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip next"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="now"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <g class="chip now"><rect x="82" y="122" width="85" height="24" rx="3"/><text x="124.5" y="138.5" text-anchor="middle">read_file</text></g>
+        <g class="chip now"><rect x="173" y="122" width="93" height="24" rx="3"/><text x="219.5" y="138.5" text-anchor="middle">write_file</text></g>
+        <g class="chip next"><rect x="272" y="122" width="55" height="24" rx="3"/><text x="299.5" y="138.5" text-anchor="middle">shell</text></g>
+        <g class="chip next"><rect x="333" y="122" width="78" height="24" rx="3"/><text x="372" y="138.5" text-anchor="middle">subagent</text></g>
+        <g class="chip next"><rect x="417" y="122" width="78" height="24" rx="3"/><text x="456" y="138.5" text-anchor="middle">remember</text></g>
+        <g class="done"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="done"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="done"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="now"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <figure class="cmd">
+          <div class="cmd-row"><code>read_file · "Read a text file." · { path: string }</code><span>sent to the model in every request</span></div>
+          <div class="cmd-row ours"><code>execute({ path }) → readFile(path)</code><span>run by Pi when the model calls it</span></div>
+        </figure>
+        <p class="do"><b>Do:</b> add <code>read_file</code> and <code>write_file</code> to <code>scratch.ts</code>, then <code>/reload</code>. Ask again: “What is in README.md?”</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> a tool has two halves. The name, the description and the parameters go into every request: that is all the model knows about it. The <code>execute</code> function is ours: when the model writes a tool call, Pi runs it and sends the result back. The model never touches the disk; our code does.</p>
+            <p><strong>Do:</strong> in <code>scratch.ts</code>, inside the function, type <code>read_file</code> (Step 1 in <code>solution.ts</code>), then copy it and edit the copy into <code>write_file</code>. Save, then in Pi:</p>
+            <div class="notes-prompt">
+              <p>Reload the harness: <button type="button" data-copy="s1-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s1-reload">/reload</pre>
+              <p>Ask again: <button type="button" data-copy="s1-readme" data-copy-what="the README question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s1-readme">What is in README.md?</pre>
+              <p>Then: <button type="button" data-copy="s1-list" data-copy-what="the list request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s1-list">List the files here.</pre>
+            </div>
+            <p>Point at the tool call line, <code>read_file</code> with <code>README.md</code>, then the answer built from it; Ctrl+O expands the result. For the list there is no tool: it tries <code>read_file</code> on <code>.</code> and gets an error back, or says it cannot. Errors are results too: the model reads them and adapts.</p>
+            <p><strong>Transition:</strong> “We could write a tool for listing, one for searching, one for running Python… or one tool that does all of it.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-shell" data-slide tabindex="-1" aria-labelledby="step-shell-title">
+        <p class="eyebrow">Step 2 · Tools: a shell</p>
+        <h2 id="step-shell-title">With a shell, it computes instead of guessing.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 2: a shell tool.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="done"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip next"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="done"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip next"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="done"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <g class="chip done"><rect x="82" y="122" width="85" height="24" rx="3"/><text x="124.5" y="138.5" text-anchor="middle">read_file</text></g>
+        <g class="chip done"><rect x="173" y="122" width="93" height="24" rx="3"/><text x="219.5" y="138.5" text-anchor="middle">write_file</text></g>
+        <g class="chip now"><rect x="272" y="122" width="55" height="24" rx="3"/><text x="299.5" y="138.5" text-anchor="middle">shell</text></g>
+        <g class="chip next"><rect x="333" y="122" width="78" height="24" rx="3"/><text x="372" y="138.5" text-anchor="middle">subagent</text></g>
+        <g class="chip next"><rect x="417" y="122" width="78" height="24" rx="3"/><text x="456" y="138.5" text-anchor="middle">remember</text></g>
+        <g class="done"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="done"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="done"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="done"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <dl class="cond">
+          <div><dt>You ask</dt><dd>“How many primes are there below 1,234,567? Compute it.”</dd></div>
+          <div class="bad"><dt>Before</dt><dd>a guess</dd></div>
+          <div class="good"><dt>With the shell</dt><dd>it writes a script, runs it: 95,360</dd></div>
+        </dl>
+        <p class="risk">No sandbox, no permission check: it can run any command on this laptop.</p>
+        <p class="do"><b>Do:</b> add <code>shell</code>, then <code>/reload</code>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> the most general tool there is: run a bash command, return its output. Ten lines, and the model can list files, run Python, install packages, or delete the folder. Nothing here asks first: Session 1’s permission gate is the part we are not writing today.</p>
+            <p><strong>Do:</strong> add <code>shell</code> (Step 2 in <code>solution.ts</code>), save, then:</p>
+            <div class="notes-prompt">
+              <p>Reload: <button type="button" data-copy="s2-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s2-reload">/reload</pre>
+              <p>Ask: <button type="button" data-copy="s2-list" data-copy-what="the list request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s2-list">List the files here.</pre>
+              <p>Then: <button type="button" data-copy="s2-primes" data-copy-what="the primes request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s2-primes">How many primes are there below 1,234,567? Compute it.</pre>
+            </div>
+            <p>Point at the chain: <code>write_file</code> with a sieve, <code>shell</code> with <code>python3</code>, then the answer, 95,360. Compare with the guess on the board from Step 0. Each tool call went round the loop: request, tool call, our code, result, request again.</p>
+            <p><strong>Transition:</strong> “Every request re-sends the README, the script and its output. What happens when that no longer fits?”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-context" data-slide tabindex="-1" aria-labelledby="step-context-title">
+        <p class="eyebrow">Step 3 · Context</p>
+        <h2 id="step-context-title">Context: a hook decides what each model call sends.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 3: context.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="done"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip next"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="done"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip now"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="done"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <g class="chip done"><rect x="82" y="122" width="85" height="24" rx="3"/><text x="124.5" y="138.5" text-anchor="middle">read_file</text></g>
+        <g class="chip done"><rect x="173" y="122" width="93" height="24" rx="3"/><text x="219.5" y="138.5" text-anchor="middle">write_file</text></g>
+        <g class="chip done"><rect x="272" y="122" width="55" height="24" rx="3"/><text x="299.5" y="138.5" text-anchor="middle">shell</text></g>
+        <g class="chip next"><rect x="333" y="122" width="78" height="24" rx="3"/><text x="372" y="138.5" text-anchor="middle">subagent</text></g>
+        <g class="chip next"><rect x="417" y="122" width="78" height="24" rx="3"/><text x="456" y="138.5" text-anchor="middle">remember</text></g>
+        <g class="done"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="done"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="done"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="done"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <figure class="ctx" aria-label="What one model call would send against the 2,000-token cap, for each strategy, not to scale">
+          <div class="ctx-row">
+            <span class="ctx-name bad">Fail</span>
+            <svg class="ctx-bar" viewBox="0 0 700 40" aria-hidden="true">
+              <rect class="seg" x="2" y="13" width="328" height="25" rx="3"/><text class="t" x="166" y="30" text-anchor="middle">earlier turns</text>
+              <rect class="seg over" x="334" y="13" width="226" height="25" rx="3"/><text class="t" x="398" y="30" text-anchor="middle">script output</text>
+              <path class="cap" d="M470 2 V40"/><text class="m" x="478" y="10">2,000-token cap</text>
+            </svg>
+            <span class="ctx-out">aborted: <span class="no">Context window full</span></span>
+          </div>
+          <div class="ctx-row">
+            <span class="ctx-name">Drop</span>
+            <svg class="ctx-bar" viewBox="0 0 700 40" aria-hidden="true">
+              <rect class="seg last" x="2" y="13" width="128" height="25" rx="3"/><text class="t" x="66" y="30" text-anchor="middle">last message</text>
+              <rect class="seg gone" x="134" y="13" width="426" height="25" rx="3"/><text class="gone-t" x="300" y="30" text-anchor="middle">dropped</text>
+              <path class="cap" d="M470 2 V40"/>
+            </svg>
+            <span class="ctx-out">fits, but the deadline is gone</span>
+          </div>
+          <div class="ctx-row">
+            <span class="ctx-name good">Summarize</span>
+            <svg class="ctx-bar" viewBox="0 0 700 40" aria-hidden="true">
+              <rect class="seg sum" x="2" y="13" width="108" height="25" rx="3"/><text class="t" x="56" y="30" text-anchor="middle">summary</text>
+              <rect class="seg last" x="114" y="13" width="128" height="25" rx="3"/><text class="t" x="178" y="30" text-anchor="middle">last message</text>
+              <path class="cap" d="M470 2 V40"/>
+            </svg>
+            <span class="ctx-out">fits, and it knows: <b>12 December</b></span>
+          </div>
+        </figure>
+        <p class="do"><b>Do:</b> add the hook that fails, then make it drop, then summarize; <code>/reload</code> each time.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> every request re-sends the whole conversation, and a window is finite. <code>gpt-5.4-mini</code> holds 400,000 tokens; we cap ours at 2,000 so it fills in one step. A hook is our code that Pi runs at a set moment; this one runs before every model call and decides what the model sees. The footer shows the count.</p>
+            <p><strong>Fail:</strong> type the first Step 3 block of the runbook, <code>/reload</code>, then send the three lines below. The script’s output is over the cap: “Context window full”, and the question fails too. With a real window the provider refuses the request; our fail branch does the same.</p>
+            <div class="notes-prompt">
+              <p>Tell it: <button type="button" data-copy="s3-deadline" data-copy-what="the deadline" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-deadline">Our deadline is 12 December.</pre>
+              <p>Fill the window: <button type="button" data-copy="s3-primes" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-primes">Print the primes below 20,000.</pre>
+              <p>Ask, after each of the three versions: <button type="button" data-copy="s3-ask" data-copy-what="the question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-ask">When is our deadline?</pre>
+            </div>
+            <p><strong>Drop:</strong> replace the last two lines of the hook (the runbook’s second block), <code>/reload</code>, ask: it no longer knows. <strong>Summarize:</strong> the Step 3 block of <code>solution.ts</code>, <code>/reload</code>, ask: 12 December. Point at the notice, the summary the model now reads, and at the footer, back under the cap.</p>
+            <p><strong>Transition:</strong> “One window, one thread. What if the job splits in two?”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-subagents" data-slide tabindex="-1" aria-labelledby="step-subagents-title">
+        <p class="eyebrow">Step 4 · Sub-agents</p>
+        <h2 id="step-subagents-title">A sub-agent is a tool that starts another copy of the harness.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 4: sub-agents.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="done"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip next"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="done"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip done"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="done"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <g class="chip done"><rect x="82" y="122" width="85" height="24" rx="3"/><text x="124.5" y="138.5" text-anchor="middle">read_file</text></g>
+        <g class="chip done"><rect x="173" y="122" width="93" height="24" rx="3"/><text x="219.5" y="138.5" text-anchor="middle">write_file</text></g>
+        <g class="chip done"><rect x="272" y="122" width="55" height="24" rx="3"/><text x="299.5" y="138.5" text-anchor="middle">shell</text></g>
+        <g class="chip now"><rect x="333" y="122" width="78" height="24" rx="3"/><text x="372" y="138.5" text-anchor="middle">subagent</text></g>
+        <g class="chip next"><rect x="417" y="122" width="78" height="24" rx="3"/><text x="456" y="138.5" text-anchor="middle">remember</text></g>
+        <g class="done"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="done"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="done"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="done"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <dl class="cond">
+          <div><dt>You ask</dt><dd>the primes below 1,000,000 and below 2,000,000, by two sub-agents</dd></div>
+          <div><dt>It</dt><dd>calls <code>subagent</code> twice in one reply; both run at once</dd></div>
+          <div class="good"><dt>Back</dt><dd>78,498 and 148,933; their scripts stay in their own windows</dd></div>
+        </dl>
+        <p class="do"><b>Do:</b> <code>/new</code>, add <code>subagent</code>, then <code>/reload</code>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> sounds advanced; it is one more tool. Its code starts the same Pi command again, with the same flags, minus the <code>subagent</code> tool, plus one task. That child has an empty conversation and its own window. Only its final answer comes back, as a tool result: the parent never sees the child’s scripts or outputs, which is why sub-agents save context. Pi runs the tool calls of one reply in parallel.</p>
+            <p><strong>Do:</strong> add <code>subagent</code> (Step 4 in <code>solution.ts</code>), save, then start a fresh conversation, under the cap:</p>
+            <div class="notes-prompt">
+              <p>New conversation: <button type="button" data-copy="s4-new" data-copy-what="the new-session command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s4-new">/new</pre>
+              <p>Reload: <button type="button" data-copy="s4-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s4-reload">/reload</pre>
+              <p>Ask: <button type="button" data-copy="s4-ask" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s4-ask">Use two sub-agents in parallel: one counts the primes below 1,000,000, the other the primes below 2,000,000. Then compare the two counts.</pre>
+            </div>
+            <p>Point at the two <code>subagent</code> calls in one reply, both running at once, then the answers: 78,498 and 148,933. Point at the footer: it stays low.</p>
+            <p><strong>Back to the predict on the gaps slide:</strong> the sub-agent is one more tool, shorter than the two file tools together.</p>
+            <p><strong>Transition:</strong> “Last gap: quit Pi, start again, and it knows nothing.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="step-memory" data-slide tabindex="-1" aria-labelledby="step-memory-title">
+        <p class="eyebrow">Step 5 · Memory</p>
+        <h2 id="step-memory-title">Memory: a tool that writes a file, read back into every system prompt.</h2>
+        <div class="spine-wrap" role="region" tabindex="0" aria-label="The harness diagram"><svg class="spine" viewBox="0 0 1100 164" role="img" aria-label="The harness, Pi with our file scratch.ts, sends each request to the model: the system prompt, the conversation and the tool list. The model replies with text, or with a tool call that the harness runs, appending the result and calling the model again. Parts: tools read_file and write_file (step 1), shell (step 2), a 2,000-token cap on the conversation (step 3), subagent (step 4), remember and memory.md in the system prompt (step 5). This slide: Step 5: memory.">
+        <rect class="band" x="2" y="22" width="806" height="138" rx="8"/>
+        <text class="lbl" x="16" y="16">the harness · Pi + scratch.ts</text>
+        <text class="lbl" x="986" y="16" text-anchor="middle">the model</text>
+        <g class="done"><rect class="box" x="18" y="32" width="492" height="36" rx="4"/><text class="t" x="32" y="55">System prompt</text><text class="s" x="180" y="55">You are a research assistant.</text></g>
+        <g class="chip now"><rect x="399" y="38" width="101" height="24" rx="3"/><text x="449.5" y="54.5" text-anchor="middle">+ memory.md</text></g>
+        <g class="done"><rect class="box" x="18" y="74" width="492" height="36" rx="4"/><text class="t" x="32" y="97">Conversation</text><text class="s" x="180" y="97">messages, replies, results</text></g>
+        <g class="chip done"><rect x="376" y="80" width="124" height="24" rx="3"/><text x="438" y="96.5" text-anchor="middle">≤ 2,000 tokens</text></g>
+        <g class="done"><rect class="box" x="18" y="116" width="492" height="36" rx="4"/><text class="t" x="32" y="139">Tools</text></g>
+        <g class="chip done"><rect x="82" y="122" width="85" height="24" rx="3"/><text x="124.5" y="138.5" text-anchor="middle">read_file</text></g>
+        <g class="chip done"><rect x="173" y="122" width="93" height="24" rx="3"/><text x="219.5" y="138.5" text-anchor="middle">write_file</text></g>
+        <g class="chip done"><rect x="272" y="122" width="55" height="24" rx="3"/><text x="299.5" y="138.5" text-anchor="middle">shell</text></g>
+        <g class="chip done"><rect x="333" y="122" width="78" height="24" rx="3"/><text x="372" y="138.5" text-anchor="middle">subagent</text></g>
+        <g class="chip now"><rect x="417" y="122" width="78" height="24" rx="3"/><text x="456" y="138.5" text-anchor="middle">remember</text></g>
+        <g class="done"><path class="edge" d="M510 50 H870"/><path class="head" d="M880 50 l-9 -5 v10 z"/><text class="tag" x="700" y="42" text-anchor="middle">request</text></g>
+        <g class="done"><rect class="box" x="880" y="32" width="212" height="90" rx="4"/><text class="t" x="986" y="62" text-anchor="middle">Model</text><text class="s" x="986" y="84" text-anchor="middle">gpt-5.4-mini</text><text class="s" x="986" y="106" text-anchor="middle">text in, text out</text></g>
+        <g class="done"><path class="edge" d="M986 122 V131"/><path class="head" d="M986 140 l-5 -9 h10 z"/><text class="tag" x="986" y="158" text-anchor="middle">no tool call → reply</text></g>
+        <g class="done"><path class="edge" d="M880 104 H797"/><path class="head" d="M788 104 l9 -5 v10 z"/><text class="tag" x="834" y="96" text-anchor="middle">tool call</text><rect class="box" x="592" y="72" width="196" height="64" rx="4"/><text class="t" x="690" y="99" text-anchor="middle">Runs the tool</text><text class="s" x="690" y="122" text-anchor="middle">then calls the model again</text><path class="edge" d="M592 100 H519"/><path class="head" d="M510 100 l9 -5 v10 z"/><text class="tag" x="551" y="92" text-anchor="middle">result</text></g>
+        </svg></div>
+        <dl class="cond">
+          <div><dt>You say</dt><dd>“Remember that our deadline is 12 December.”</dd></div>
+          <div><dt>Then</dt><dd><code>/new</code>: a blank conversation</dd></div>
+          <div class="good"><dt>It still knows</dt><dd>12 December, from <code>memory.md</code> in the system prompt</dd></div>
+        </dl>
+        <p class="do"><b>Do:</b> add <code>remember</code> and the system-prompt hook, then <code>/reload</code>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> two pieces. A <code>remember</code> tool appends one line to <code>memory.md</code>. A second hook, before every run, adds that file to the system prompt. The model decides when to call <code>remember</code>, so ask it plainly. Real harnesses do the same with more care: CLAUDE.md and AGENTS.md are files the harness reads into the prompt.</p>
+            <p><strong>Do:</strong> first show the gap, then add Step 5 from <code>solution.ts</code>, save, and run the rest.</p>
+            <div class="notes-prompt">
+              <p>A blank session: <button type="button" data-copy="s5-new" data-copy-what="the new-session command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s5-new">/new</pre>
+              <p>It does not know: <button type="button" data-copy="s5-ask" data-copy-what="the question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s5-ask">When is our deadline?</pre>
+              <p>After <code>/reload</code>: <button type="button" data-copy="s5-remember" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s5-remember">Remember that our deadline is 12 December.</pre>
+              <p>Show the file, without sending it to the model: <button type="button" data-copy="s5-cat" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s5-cat">!!cat memory.md</pre>
+            </div>
+            <p>Then <code>/new</code> again and ask “When is our deadline?”: 12 December. It called no tool to know it: it was in the system prompt from the first token.</p>
+            <p><strong>Transition:</strong> “That is every part on the diagram. Now, what is missing.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="real" data-slide tabindex="-1" aria-labelledby="real-title">
+        <p class="eyebrow">Close · What a real harness adds</p>
+        <h2 id="real-title">Each part was a tool or a hook. A real harness handles much more.</h2>
+        <div class="two-col">
+          <div>
+            <h3>We built, in about 100 lines</h3>
+            <ul class="chips">
+              <li>Files</li><li>A shell</li><li>Context</li><li>Sub-agents</li><li>Memory</li>
+            </ul>
+          </div>
+          <div>
+            <h3>A real harness also handles</h3>
+            <ul class="chips muted-chips">
+              <li>Permissions</li><li>A sandbox</li><li>Retries, rate limits</li><li>Outputs too big for the window</li><li>Saved sessions</li><li>Compaction before it is full</li>
+            </ul>
+          </div>
+        </div>
+        <p class="band">Next: we set this harness up for research work.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> look back at what we wrote: five tools and two hooks, about a hundred lines. Every capability was either a tool the model can call or a hook that changes what it sees. Back to the Riemann question: work that long needs parts like these, a checker run as a tool, a window kept small, files that remember, helpers with their own windows, and a person steering.</p>
+            <p>The right column is what we skipped, and what Pi, Claude Code and Codex spend most of their code on: asking before a risky command, a sandbox, retries when the provider fails, cutting an output that would not fit (Pi’s own read tool stops at 2,000 lines or 50 KB), saving sessions, compacting before the window is full. You rarely write these yourself: their SDKs ship them.</p>
+            <p>No one knows the best set of parts. A change that helps one task can hurt another, so harness teams measure each change before shipping it; Harness² automates that loop.</p>
+            <p><strong>Do:</strong> quit Pi with Ctrl+D. After class, reset the build with the runbook’s command.</p>
+            <p><strong>Transition:</strong> read the band.</p>
+          </div>
+        </details>
+      </section>
+
+      <nav data-deck-nav hidden aria-label="Slide navigation">
+        <button type="button" data-prev>Previous</button>
+        <span data-slide-status role="status" aria-live="polite" aria-atomic="true">Slide 1 of 12</span>
+        <button type="button" data-next>Next</button>
+        <span class="muted">← / → · PageUp / PageDown · Space · Home / End</span>
+      </nav>
+    </main>
+  </div>
+  <!-- shared-script:begin -->
+  <script>/* Classic script; each enhancement is optional and scoped to its own root. */
+(function () {
+  'use strict';
+
+  function enhanceDisclosurePrint() {
+    var snapshot = null;
+    function openForPrint() {
+      if (snapshot) return;
+      snapshot = Array.from(document.querySelectorAll('details')).map(function (details) {
+        return { element: details, open: details.open, name: details.getAttribute('name') };
+      });
+      // Named disclosure groups allow only one open member; suspend that grouping.
+      snapshot.forEach(function (item) { item.element.removeAttribute('name'); });
+      snapshot.forEach(function (item) { item.element.open = true; });
+    }
+    function restore() {
+      if (!snapshot) return;
+      snapshot.forEach(function (item) { item.element.open = false; });
+      snapshot.forEach(function (item) {
+        if (item.name !== null) item.element.setAttribute('name', item.name);
+        item.element.open = item.open;
+      });
+      snapshot = null;
+    }
+    var print = window.matchMedia('print');
+    window.addEventListener('beforeprint', openForPrint);
+    window.addEventListener('afterprint', restore);
+    print.addEventListener('change', function () {
+      if (print.matches) openForPrint();
+      else restore();
+    });
+    if (print.matches) openForPrint();
+  }
+
+  function enhanceDeck(deck) {
+    var slides = Array.from(deck.querySelectorAll('[data-slide]'));
+    var nav = deck.querySelector('[data-deck-nav]');
+    if (!slides.length || !nav) return;
+    var previous = nav.querySelector('[data-prev]');
+    var next = nav.querySelector('[data-next]');
+    var status = nav.querySelector('[data-slide-status]');
+    if (!previous || !next || !status) return;
+    var wide = window.matchMedia('(min-width: 800px) and (min-height: 600px)');
+    var print = window.matchMedia('print');
+    var printing = false;
+    var current = 0;
+
+    function hashIndex() {
+      var id;
+      try { id = decodeURIComponent(window.location.hash.slice(1)); }
+      catch (_) { return -1; }
+      if (!id) return 0;
+      var target = document.getElementById(id);
+      return target ? slides.indexOf(target.closest('[data-slide]')) : -1;
+    }
+
+    function render() {
+      var paged = wide.matches && !print.matches && !printing;
+      var focused = document.activeElement;
+      var hidingFocus = paged && slides.some(function (slide, index) {
+        return index !== current && slide.contains(focused);
+      });
+      var hidingNavFocus = !paged && nav.contains(focused);
+      document.documentElement.toggleAttribute('data-deck-paged', paged);
+      slides.forEach(function (slide, index) {
+        var inactive = paged && index !== current;
+        slide.hidden = inactive;
+        slide.toggleAttribute('inert', inactive);
+        slide.tabIndex = paged && !inactive ? 0 : -1;
+      });
+      nav.hidden = !paged;
+      previous.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+      status.textContent = 'Slide ' + (current + 1) + ' of ' + slides.length;
+      if (hidingFocus || hidingNavFocus) slides[current].focus({ preventScroll: true });
+      else if ((focused === previous && previous.disabled) || (focused === next && next.disabled)) {
+        var fallback = focused === previous ? next : previous;
+        (fallback.disabled ? slides[current] : fallback).focus({ preventScroll: true });
+      }
+    }
+
+    function go(index) {
+      index = Math.max(0, Math.min(slides.length - 1, index));
+      if (index === current) return;
+      current = index;
+      // pushState preserves Back/Forward without scrolling the page to the hash.
+      try { window.history.pushState(null, '', '#' + encodeURIComponent(slides[current].id)); }
+      catch (_) { window.location.hash = slides[current].id; }
+      render();
+    }
+
+    function readLocation() {
+      var index = hashIndex();
+      if (index >= 0) current = index;
+      render();
+      if (index >= 0 && window.location.hash) {
+        var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        if (target && target !== slides[current]) target.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    previous.addEventListener('click', function () { go(current - 1); });
+    next.addEventListener('click', function () { go(current + 1); });
+    document.addEventListener('keydown', function (event) {
+      if (nav.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var target = event.target;
+      if (target instanceof Element && (target.isContentEditable || target.closest('input, textarea, select, button, a, summary, pre, [role="region"], [tabindex]:not([data-slide]):not([data-deck]), [contenteditable], [role="button"], [role="slider"], [role="radio"], [role="tab"], [role="textbox"], [role="combobox"], [role="listbox"], [role="spinbutton"], audio, video'))) return;
+      var index;
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') index = current - 1;
+      else if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') index = current + 1;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = slides.length - 1;
+      else return;
+      event.preventDefault();
+      go(index);
+    });
+    window.addEventListener('hashchange', readLocation);
+    window.addEventListener('popstate', readLocation);
+    wide.addEventListener('change', render);
+    print.addEventListener('change', render);
+    window.addEventListener('beforeprint', function () { printing = true; render(); });
+    window.addEventListener('afterprint', function () { printing = false; render(); });
+    deck.setAttribute('data-enhanced', '');
+    readLocation();
+  }
+
+  function enhanceLab(lab) {
+    var slider = lab.querySelector('[data-budget]');
+    var output = lab.querySelector('[data-budget-output]');
+    var used = lab.querySelector('[data-budget-used]');
+    var remaining = lab.querySelector('[data-budget-remaining]');
+    var meter = lab.querySelector('[data-budget-meter]');
+    var reset = lab.querySelector('[data-reset]');
+    if (!slider || !output || !used || !remaining || !meter || !reset) return;
+    var total = Number(lab.getAttribute('data-budget-total'));
+    var fixed = Number(lab.getAttribute('data-budget-fixed'));
+    if (!Number.isFinite(total) || !Number.isFinite(fixed) || total <= 0 || fixed < 0 || Number(slider.max) + fixed > total) return;
+    function update() {
+      var context = Number(slider.value);
+      var consumed = fixed + context;
+      output.textContent = String(context);
+      used.textContent = String(consumed);
+      remaining.textContent = String(total - consumed);
+      meter.value = consumed;
+      meter.textContent = consumed + ' of ' + total + ' tokens used';
+      slider.setAttribute('aria-valuetext', context + ' context tokens; ' + (total - consumed) + ' tokens remaining');
+    }
+    slider.addEventListener('input', update);
+    reset.addEventListener('click', function () { slider.value = slider.defaultValue; update(); });
+    update();
+    slider.disabled = false;
+    reset.disabled = false;
+  }
+
+  function labelText(input) {
+    return Array.from(input.labels || []).map(function (label) { return label.textContent.trim(); }).join(' ');
+  }
+
+  // Predict and reveal: choose, lock in, then reveal as a separate action, or reset.
+  function enhancePredict(root) {
+    var questions = Array.from(root.querySelectorAll('[data-predict-question]'));
+    var lock = root.querySelector('button[data-predict-lock]');
+    var reveal = root.querySelector('button[data-predict-reveal]');
+    var reset = root.querySelector('button[data-predict-reset]');
+    var status = root.querySelector('[data-predict-status]');
+    if (!questions.length || !lock || !reveal || !reset || !status) return;
+    var parts = questions.map(function (question) {
+      return {
+        radios: Array.from(question.querySelectorAll('input[type="radio"]')),
+        answer: question.querySelector('[data-predict-answer]'),
+        result: question.querySelector('[data-predict-result]'),
+      };
+    });
+    if (parts.some(function (part) {
+      return part.radios.length < 2 || !part.answer || !part.result ||
+        part.radios.filter(function (radio) { return radio.hasAttribute('data-correct'); }).length !== 1;
+    })) return;
+    var locked = false;
+    var revealed = false;
+    var noun = questions.length === 1 ? 'an answer' : 'an answer for every question';
+
+    function chosen(part) {
+      return part.radios.filter(function (radio) { return radio.checked; })[0] || null;
+    }
+    function render() {
+      var complete = parts.every(chosen);
+      parts.forEach(function (part) {
+        part.radios.forEach(function (radio) { radio.disabled = locked; });
+        part.answer.hidden = !revealed;
+        if (!revealed) part.result.textContent = '';
+        else {
+          var correct = part.radios.filter(function (radio) { return radio.hasAttribute('data-correct'); })[0];
+          part.result.textContent = chosen(part) === correct ? 'Correct.' : 'Not quite. The answer is ' + labelText(correct) + '.';
+        }
+      });
+      lock.disabled = locked || !complete;
+      reveal.disabled = !locked || revealed;
+      reset.disabled = false;
+      if (revealed) {
+        var score = parts.filter(function (part) { return chosen(part) && chosen(part).hasAttribute('data-correct'); }).length;
+        status.textContent = 'Revealed: ' + score + ' of ' + parts.length + ' correct.';
+      } else if (locked) status.textContent = 'Locked in. Reveal when everyone has locked in.';
+      else status.textContent = complete ? 'Ready to lock in.' : 'Choose ' + noun + ', then lock in.';
+    }
+
+    root.addEventListener('change', function (event) {
+      if (event.target instanceof HTMLInputElement && event.target.type === 'radio') render();
+    });
+    lock.addEventListener('click', function () {
+      if (!parts.every(chosen)) return;
+      var hadFocus = document.activeElement === lock;
+      locked = true;
+      render();
+      if (hadFocus) reveal.focus();
+    });
+    reveal.addEventListener('click', function () {
+      if (!locked) return;
+      var hadFocus = document.activeElement === reveal;
+      revealed = true;
+      render();
+      if (hadFocus) reset.focus();
+    });
+    reset.addEventListener('click', function () {
+      locked = false;
+      revealed = false;
+      parts.forEach(function (part) { part.radios.forEach(function (radio) { radio.checked = false; }); });
+      render();
+      parts[0].radios[0].focus();
+    });
+    render();
+  }
+
+  // Probability bars: authored labels and values, an SVG bar per row once enhanced.
+  function enhanceProbChart(chart) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    function renderRow(row) {
+      var label = row.querySelector('[data-prob-label]');
+      var value = row.querySelector('[data-prob-value]');
+      if (!label || !value) return;
+      var raw = row.getAttribute('data-value');
+      var number = raw === null || raw.trim() === '' ? NaN : Number(raw);
+      var valid = Number.isFinite(number) && number >= 0 && number <= 1;
+      var highlighted = row.hasAttribute('data-highlight');
+      var svg = row.querySelector('svg.prob-bar');
+      var flag = label.querySelector('[data-prob-flag]');
+      if (highlighted && !flag) {
+        flag = document.createElement('span');
+        flag.className = 'visually-hidden';
+        flag.setAttribute('data-prob-flag', '');
+        flag.textContent = ' (highlighted)';
+        label.appendChild(flag);
+      } else if (!highlighted && flag) flag.remove();
+      if (!valid) {
+        if (svg) svg.remove();
+        value.textContent = 'n/a';
+        return;
+      }
+      if (!svg) {
+        svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'prob-bar');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        ['track', 'bar'].forEach(function () {
+          var rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('height', '100%');
+          svg.appendChild(rect);
+        });
+        row.insertBefore(svg, value);
+      }
+      var rects = svg.querySelectorAll('rect');
+      rects[0].setAttribute('class', 'f-faint');
+      rects[0].setAttribute('width', '100%');
+      rects[1].setAttribute('class', highlighted ? 'f-accent' : 'f-muted');
+      rects[1].setAttribute('width', number * 100 + '%');
+      value.textContent = (number * 100).toFixed(1) + '%';
+    }
+    chart.querySelectorAll('[data-prob-row]').forEach(renderRow);
+    new MutationObserver(function (records) {
+      var rows = [];
+      records.forEach(function (record) {
+        if (record.target.matches('[data-prob-row]') && rows.indexOf(record.target) < 0) rows.push(record.target);
+      });
+      rows.forEach(renderRow);
+    }).observe(chart, { subtree: true, attributes: true, attributeFilter: ['data-value', 'data-highlight'] });
+  }
+
+  // Labelled slider whose readout comes from window.CursusFormulas[name](value, root).
+  function enhanceFormula(root) {
+    var input = root.querySelector('input[type="range"][data-formula-input]');
+    var output = root.querySelector('output[data-formula-output]');
+    var reset = root.querySelector('button[data-formula-reset]');
+    var formulas = window.CursusFormulas;
+    var formula = formulas && Object.prototype.hasOwnProperty.call(formulas, root.getAttribute('data-formula'))
+      ? formulas[root.getAttribute('data-formula')] : null;
+    if (!input || !output || !reset || typeof formula !== 'function') return;
+    function update() {
+      var text = String(formula(Number(input.value), root)).trim();
+      output.textContent = text;
+      input.setAttribute('aria-valuetext', text);
+    }
+    input.addEventListener('input', update);
+    reset.addEventListener('click', function () { input.value = input.defaultValue; update(); });
+    update();
+    input.disabled = false;
+    reset.disabled = false;
+  }
+
+  // Step-through controller; arrow keys act only on the focused stage itself.
+  function enhanceStepper(root) {
+    var stage = root.querySelector('[data-step-stage]');
+    var controls = root.querySelector('[data-step-controls]');
+    if (!stage || !controls) return;
+    var steps = Array.from(stage.querySelectorAll('[data-step]'));
+    var previous = controls.querySelector('button[data-step-prev]');
+    var next = controls.querySelector('button[data-step-next]');
+    var reset = controls.querySelector('button[data-step-reset]');
+    var status = controls.querySelector('[data-step-status]');
+    if (!steps.length || !previous || !next || !reset || !status) return;
+    var current = 0;
+
+    function render() {
+      var focused = document.activeElement;
+      steps.forEach(function (step, index) { step.hidden = index !== current; });
+      previous.disabled = current === 0;
+      next.disabled = current === steps.length - 1;
+      status.textContent = 'Step ' + (current + 1) + ' of ' + steps.length;
+      root.setAttribute('data-step-current', String(current));
+      if ((focused === previous && previous.disabled) || (focused === next && next.disabled) ||
+          steps.some(function (step) { return step.hidden && step.contains(focused); })) stage.focus();
+    }
+    function go(index) {
+      index = Math.max(0, Math.min(steps.length - 1, index));
+      if (index === current) return;
+      current = index;
+      render();
+      root.dispatchEvent(new CustomEvent('cursus:step', { bubbles: true, detail: { index: current } }));
+    }
+
+    previous.addEventListener('click', function () { go(current - 1); });
+    next.addEventListener('click', function () { go(current + 1); });
+    reset.addEventListener('click', function () { go(0); });
+    stage.addEventListener('keydown', function (event) {
+      if (event.target !== stage || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var index;
+      if (event.key === 'ArrowLeft') index = current - 1;
+      else if (event.key === 'ArrowRight') index = current + 1;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = steps.length - 1;
+      else return;
+      event.preventDefault();
+      go(index);
+    });
+    controls.hidden = false;
+    render();
+  }
+
+  function init() {
+    enhanceDisclosurePrint();
+    document.querySelectorAll('[data-deck]').forEach(enhanceDeck);
+    document.querySelectorAll('[data-lab]').forEach(enhanceLab);
+    document.querySelectorAll('[data-predict]').forEach(enhancePredict);
+    document.querySelectorAll('[data-prob-chart]').forEach(enhanceProbChart);
+    document.querySelectorAll('[data-formula]').forEach(enhanceFormula);
+    document.querySelectorAll('[data-stepper]').forEach(enhanceStepper);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+  <!-- shared-script:end -->
+  <script>/* Page-specific: copy each launch command and prompt from the notes. */
+(function () {
+  'use strict';
+  Array.from(document.querySelectorAll('[data-copy]')).forEach(function (button) {
+    var source = document.getElementById(button.getAttribute('data-copy'));
+    var status = button.parentNode.querySelector('[data-copy-status]');
+    var slide = button.closest('[data-slide]');
+    if (!source || !status) return;
+    // Where the browser refuses the clipboard, select the text so Ctrl+C copies it.
+    function select() {
+      var range = document.createRange();
+      range.selectNodeContents(source);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Selected: press Ctrl+C to copy';
+    }
+    function copied() {
+      button.textContent = 'Copied';
+      status.textContent = 'Copied ' + (button.getAttribute('data-copy-what') || 'the text');
+    }
+    button.addEventListener('click', function (event) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(source.textContent).then(copied, select);
+      else select();
+      // After a pointer press, focus goes back to the slide so a clicker or the arrow keys still turn slides.
+      if (event.detail > 0 && slide) slide.focus({ preventScroll: true });
+    });
+    button.hidden = false;
+  });
+})();
+</script>
+  <script>/* Page-specific: a diagram region is a tab stop only while it scrolls. Clicking a diagram that does not
+   scroll then leaves focus on its slide, so the clicker and the arrow keys still turn slides. */
+(function () {
+  'use strict';
+  function sync(region) {
+    var scrolls = region.scrollWidth > region.clientWidth + 1 || region.scrollHeight > region.clientHeight + 1;
+    if (scrolls) region.setAttribute('tabindex', '0');
+    else region.removeAttribute('tabindex');
+  }
+  function init() {
+    var regions = Array.from(document.querySelectorAll('[data-slide] [role="region"][tabindex="0"]'));
+    if (!('ResizeObserver' in window)) return regions.forEach(sync);
+    // A size change covers first layout, resizing, rotation and a hidden slide being shown.
+    var observer = new ResizeObserver(function (entries) { entries.forEach(function (entry) { sync(entry.target); }); });
+    regions.forEach(function (region) { observer.observe(region); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

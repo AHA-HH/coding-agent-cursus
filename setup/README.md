@@ -14,7 +14,32 @@ This directory is the home for repository-wide installation scripts, dependency 
 diagnostics, and setup documentation. Run the commands below from the repository root.
 Installation needs internet access; viewing generated HTML needs only a browser.
 
-## Session 2: Python and Pi toolchain
+## Session 02 · Inside an agent harness
+
+From the repository root, install the pinned Node and Pi versions for the live build.
+
+```sh
+cd sessions/02-research-agents
+mise trust mise.toml
+mise install
+mise exec -- npm --prefix cursus/demos/harness ci
+```
+
+Mise installs Node **24.15.0** in its per-user tool directory. npm installs
+`@earendil-works/pi-coding-agent` **1.5.2** and its locked dependencies in
+`cursus/demos/harness/node_modules/`. Check that Pi starts:
+
+```sh
+cd cursus/demos/harness
+mise exec -- npm run --silent pi -- --version
+```
+
+The live build needs `OPENAI_API_KEY` in the presenting terminal, for an API project with access
+to `gpt-5.4-mini`; its [runbook](../sessions/02-research-agents/cursus/demos/harness/README.md)
+has every step. The [deck](../sessions/02-research-agents/cursus/01-harness.html) opens directly
+from disk.
+
+## Archived Session 2: Python and Pi toolchain
 
 This section documents the [archived research-agents session](../sessions/02-research-agents_bkp/README.md).
 The `_bkp` suffix marks a backup. The student installer, homework submission, and automatic

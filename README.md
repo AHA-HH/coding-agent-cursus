@@ -1,7 +1,11 @@
 # coding-agent-cursus
 
 A biweekly five-session cursus on working effectively with coding agents, aimed at
-optimization and math PhDs. The session material lives in [`docs/`](docs/).
+optimization and math PhDs. See the [course outline](docs/cursus-narrative.md)
+or open the teaching material directly.
+
+- [Session 01 · Fundamentals](sessions/01-fundamentals/index.html)
+- [Session 02 · Inside an agent harness](sessions/02-research-agents/cursus/01-harness.html)
 
 Working conventions for this repo (branching, merging, enforcement) are in
 [`AGENTS.md`](AGENTS.md) — read by every coding agent and by humans alike.

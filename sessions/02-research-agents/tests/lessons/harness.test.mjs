@@ -1,0 +1,178 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The live build works without a model key: Pi starts with the flags of `npm run pi` and a scripted
+// model (scripted-model.ts), and each part of solution.ts, and each Step 3 block of the runbook, does
+// what its step on the deck says. The deck's notes give the same commands and prompts as the runbook.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const session = path.resolve(here, '../..');
+const demo = path.join(session, 'cursus/demos/harness');
+const cli = path.join(demo, 'node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js');
+const scripted = path.join(here, 'scripted-model.ts');
+const solution = readFileSync(path.join(demo, 'solution.ts'), 'utf8');
+const runbook = readFileSync(path.join(demo, 'README.md'), 'utf8');
+const temporary = [];
+
+before(() => {
+  if (!existsSync(cli)) execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: demo, stdio: 'inherit' });
+});
+
+after(() => temporary.forEach(dir => rmSync(dir, { recursive: true, force: true })));
+
+function tempDir() {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-')));
+  temporary.push(dir);
+  return dir;
+}
+
+function workspace() {
+  const dir = tempDir();
+  cpSync(path.join(demo, 'workspace/README.md'), path.join(dir, 'README.md'));
+  return dir;
+}
+
+// The flags `npm run pi` passes to Pi, read from package.json.
+function flags() {
+  const script = JSON.parse(readFileSync(path.join(demo, 'package.json'), 'utf8')).scripts.harness;
+  assert.match(script, /^cd workspace && pi /);
+  return [...script.slice('cd workspace && pi '.length).matchAll(/"([^"]*)"|(\S+)/g)].map(m => m[1] ?? m[2]);
+}
+
+// The fenced code blocks of `text` in `language` (a regex alternation), without their indent.
+function codeBlocks(text, language) {
+  return [...text.matchAll(new RegExp(`^( *)\`\`\`(?:${language})\n([\\s\\S]*?)\n\\1\`\`\``, 'gm'))]
+    .map(m => m[2].replace(new RegExp(`^${m[1]}`, 'gm'), ''));
+}
+
+const runbookSection = heading => runbook.split(/^## /m).find(part => part.startsWith(heading));
+
+// solution.ts with its Step 3 block replaced, as the instructor types it live.
+function withStep3(block) {
+  const start = solution.indexOf('  // Step 3');
+  const end = solution.indexOf('  // Step 4');
+  assert.ok(start > 0 && end > start, 'solution.ts marks Step 3 and Step 4');
+  const file = path.join(tempDir(), 'step3.ts');
+  writeFileSync(file, `${solution.slice(0, start)}${block}\n\n${solution.slice(end)}`);
+  return file;
+}
+
+// One Pi run in print mode. Prompts go on the command line; `stdin` is read as the only prompt, which
+// keeps it out of the flags a sub-agent copies.
+function pi(cwd, extension, { prompts = [], stdin = '' } = {}) {
+  return new Promise(resolve => {
+    const args = [cli, ...flags(), '-e', scripted, '--model', 'scripted/model', '-e', extension];
+    if (prompts.length) args.push('--print', ...prompts);
+    const child = spawn(process.execPath, args, { cwd, env: { ...process.env, PI_CODING_AGENT_DIR: tempDir() } });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('close', code => resolve({ code, stdout, stderr }));
+    child.stdin.end(stdin);
+  });
+}
+
+async function echo(cwd, extension, history = []) {
+  const run = await pi(cwd, extension, { prompts: [...history, 'ECHO'] });
+  assert.equal(run.code, 0, run.stderr);
+  return JSON.parse(run.stdout.trim().split('\n').at(-1));
+}
+
+test('scratch.ts starts as the model alone, with every import the steps use', async () => {
+  const imports = text => text.split('\n').filter(line => line.startsWith('import '));
+  assert.deepEqual(imports(readFileSync(path.join(demo, 'scratch.ts'), 'utf8')), imports(solution));
+  const seen = await echo(workspace(), path.join(demo, 'scratch.ts'));
+  assert.deepEqual(seen.tools, []);
+  assert.match(seen.system, /^You are a research assistant\. Be concise\./);
+  assert.deepEqual(seen.messages, [['user', 'ECHO']]);
+});
+
+test('Step 1: read_file and write_file work in the folder Pi runs in', async () => {
+  const dir = workspace();
+  const run = await pi(dir, path.join(demo, 'solution.ts'), {
+    prompts: ['CALL write_file {"path":"notes.md","content":"hello"}', 'CALL read_file {"path":"README.md"}'],
+  });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(readFileSync(path.join(dir, 'notes.md'), 'utf8'), 'hello');
+  assert.match(run.stdout, /RESULT # Prime counts/);
+});
+
+test('Step 2: shell runs a command there and returns its output', async () => {
+  const dir = workspace();
+  const run = await pi(dir, path.join(demo, 'solution.ts'), { prompts: ['CALL shell {"command":"pwd; echo $((6*7))"}'] });
+  assert.equal(run.code, 0, run.stderr);
+  assert.ok(run.stdout.includes(`exit code 0\n${dir}\n42`), run.stdout);
+});
+
+test('Step 3: the runbook’s overflow prompt is over the cap on its own', () => {
+  const [, n] = runbook.match(/^Print the primes below ([\d,]+)\.$/m);
+  const limit = Number(solution.match(/const LIMIT = ([\d_]+);/)[1].replace(/_/g, ''));
+  const below = Number(n.replace(/,/g, ''));
+  const sieve = new Uint8Array(below).fill(1, 2);
+  for (let i = 2; i * i < below; i++) if (sieve[i]) for (let j = i * i; j < below; j += i) sieve[j] = 0;
+  const output = [...sieve.keys()].filter(i => sieve[i]).join('\n');
+  assert.ok(output.length / 4 > limit, `the primes below ${n} are about ${Math.round(output.length / 4)} tokens`);
+});
+
+test('Step 3: under the cap the history is sent as is; over it, fail, drop and summarize', async () => {
+  const [fail, drop] = codeBlocks(runbookSection('Step 3'), 'ts');
+  assert.ok(fail.includes('ctx.abort()') && drop.includes('messages.slice(last)'), 'the runbook gives the fail and drop blocks');
+  const fact = 'Our deadline is 12 December.';
+  const long = 'CALL shell {"command":"seq 1 3000"}';
+
+  const seen = await echo(workspace(), path.join(demo, 'solution.ts'), [fact]);
+  assert.deepEqual(seen.messages, [['user', fact], ['assistant', `OK ${fact}`], ['user', 'ECHO']]);
+
+  const failed = await pi(workspace(), withStep3(fail), { prompts: [fact, long, 'ECHO'] });
+  assert.notEqual(failed.code, 0);
+  assert.match(failed.stdout + failed.stderr, /aborted/i);
+
+  // Over the cap in the middle of a tool call, then on the next question. The scripted model, like
+  // OpenAI, rejects a tool result sent without its tool call, so each run passing shows the cut keeps them together.
+  const dropped = await echo(workspace(), withStep3(drop), [fact, long]);
+  assert.deepEqual(dropped.messages, [['user', 'ECHO']]);
+
+  const summarized = await echo(workspace(), path.join(demo, 'solution.ts'), [fact, long]);
+  assert.deepEqual(summarized.messages, [['user', `Summary of the conversation so far:\nSUMMARY ${fact}`], ['user', 'ECHO']]);
+});
+
+test('Step 4: a sub-agent is a fresh Pi with one task and no subagent tool, and two run at once', async () => {
+  const dir = workspace();
+  const child = await pi(dir, path.join(demo, 'solution.ts'), { stdin: 'CALL subagent {"task":"ECHO"}' });
+  assert.equal(child.code, 0, child.stderr);
+  const seen = JSON.parse(child.stdout.trim().slice('RESULT '.length));
+  assert.deepEqual(seen.messages, [['user', 'ECHO']]);
+  assert.ok(seen.tools.includes('shell') && !seen.tools.includes('subagent'), seen.tools.join(', '));
+  assert.match(seen.system, /Do this one task and report back briefly\./);
+
+  // Each sub-agent waits for the other to start: both see each other only if they run at the same time.
+  const task = (me, other) => JSON.stringify({ task: `CALL shell ${JSON.stringify({
+    command: `touch ${me}; for i in $(seq 100); do [ -f ${other} ] && break; sleep 0.1; done; [ -f ${other} ] && echo ${me} saw ${other}`,
+  })}` });
+  const both = await pi(dir, path.join(demo, 'solution.ts'), { stdin: `CALL subagent ${task('one', 'two')} ;; subagent ${task('two', 'one')}` });
+  assert.equal(both.code, 0, both.stderr);
+  assert.match(both.stdout, /one saw two[\s\S]*\|[\s\S]*two saw one/);
+});
+
+test('Step 5: remember writes memory.md, and the next session’s system prompt carries it', async () => {
+  const dir = workspace();
+  const run = await pi(dir, path.join(demo, 'solution.ts'), { prompts: ['CALL remember {"fact":"Our deadline is 12 December."}'] });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(readFileSync(path.join(dir, 'memory.md'), 'utf8'), '- Our deadline is 12 December.\n');
+  const seen = await echo(dir, path.join(demo, 'solution.ts'));
+  assert.match(seen.system, /What you remember from earlier sessions:\n- Our deadline is 12 December\./);
+});
+
+test('the deck’s notes give the runbook’s commands and prompts', () => {
+  const unescape = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const deck = readFileSync(path.join(session, 'cursus/01-harness.html'), 'utf8');
+  const notes = [...deck.matchAll(/<pre id="[^"]+">([\s\S]*?)<\/pre>/g)].map(m => unescape(m[1]));
+  const blocks = new Set(codeBlocks(runbook, 'sh|text'));
+  assert.ok(notes.length >= 15, `found ${notes.length} commands in the notes`);
+  for (const line of notes) assert.ok(blocks.has(line), `the runbook has no block for: ${line}`);
+});

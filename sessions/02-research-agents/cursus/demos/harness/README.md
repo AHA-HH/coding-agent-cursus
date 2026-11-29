@@ -1,0 +1,204 @@
+# Live build: an agent harness in Pi
+
+The runbook for the [harness deck](../../01-harness.html). Pi runs the loop. You add the harness
+parts one at a time to `scratch.ts`, run `/reload`, and send the same request again.
+
+| File | What it is |
+| --- | --- |
+| `scratch.ts` | The file you edit live: the imports and an empty extension. |
+| `solution.ts` | The finished harness, one block per step. |
+| `workspace/` | Where Pi starts. Tool paths resolve from here. |
+| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts`; `npm run solution` loads `solution.ts`. |
+
+## Before class
+
+Install Pi once with the [Session 02 setup](../../../../../setup/README.md#session-02-inside-an-agent-harness).
+In the terminal you present from, set `OPENAI_API_KEY` to a key with access to `gpt-5.4-mini`.
+Rehearse the whole build once and save it with `/export rehearsal.html`: if the network fails in
+class, open that file instead. Then reset, from the repository root. `git clean -fdX` deletes only
+the files the agent wrote: `workspace/.gitignore` ignores everything but the README.
+
+```sh
+git restore sessions/02-research-agents/cursus/demos/harness/scratch.ts && git clean -fdX sessions/02-research-agents/cursus/demos/harness/workspace
+```
+
+## Start
+
+From the repository root:
+
+```sh
+cd sessions/02-research-agents/cursus/demos/harness && mise exec -- npm run --silent pi
+```
+
+Put the editor with `scratch.ts` on one side of the screen and Pi on the other. Pi's header lists
+`scratch.ts` under Extensions. Ignore the fd and ripgrep warnings: they are for Pi's own search
+tools, which are off. After each edit, save and type `/reload`: Pi loads the new `scratch.ts` and
+keeps the conversation.
+
+## Step 0 · The model alone
+
+```text
+What is 1 + 1?
+```
+
+```text
+What is in README.md?
+```
+
+```text
+How many primes are there below 1,234,567?
+```
+
+It cannot see the folder, and the prime count is a guess. The true count is 95,360.
+
+## Step 1 · Tools: files
+
+Type `read_file` from the Step 1 block of `solution.ts` into `scratch.ts`, copy it and edit the copy
+into `write_file`, save, then:
+
+```text
+/reload
+```
+
+```text
+What is in README.md?
+```
+
+```text
+List the files here.
+```
+
+It calls `read_file` and answers. It has no tool to list files: it tries `read_file` on `.` and
+reads the error, or says it cannot.
+
+## Step 2 · Tools: a shell
+
+Add the Step 2 block, save, then:
+
+```text
+/reload
+```
+
+```text
+List the files here.
+```
+
+```text
+How many primes are there below 1,234,567? Compute it.
+```
+
+It writes a script with `write_file`, runs it with `shell`, and answers 95,360.
+
+## Step 3 · Context
+
+Three edits of one block. First, fail when the conversation is over the cap:
+
+```ts
+  // Step 3 · Context: a hook that runs before every model call
+  const LIMIT = 2_000;
+  const size = (messages: AgentMessage[]) => messages.reduce((sum, message) => sum + estimateTokens(message), 0);
+
+  pi.on("context", async ({ messages }, ctx) => {
+    ctx.ui.setStatus("context", `context ${size(messages)} / ${LIMIT} tokens`);
+    if (size(messages) <= LIMIT) return;
+
+    ctx.ui.notify(`Context window full: ${size(messages)} > ${LIMIT} tokens`, "error");
+    ctx.abort();
+  });
+```
+
+Save, `/reload`. From the next message on, the footer shows `context … / 2000 tokens`.
+
+```text
+Our deadline is 12 December.
+```
+
+```text
+Print the primes below 20,000.
+```
+
+```text
+When is our deadline?
+```
+
+The script's output alone is over the cap: `Context window full`, and the next request fails too.
+Second, drop everything before the last message. Replace the last two lines of the hook:
+
+```ts
+  // Step 3 · Context: a hook that runs before every model call
+  const LIMIT = 2_000;
+  const size = (messages: AgentMessage[]) => messages.reduce((sum, message) => sum + estimateTokens(message), 0);
+
+  pi.on("context", async ({ messages }, ctx) => {
+    ctx.ui.setStatus("context", `context ${size(messages)} / ${LIMIT} tokens`);
+    if (size(messages) <= LIMIT) return;
+
+    const last = messages.findLastIndex((message) => message.role === "user");
+    const kept = messages.slice(last);
+    ctx.ui.setStatus("context", `context ${size(kept)} / ${LIMIT} tokens (dropped from ${size(messages)})`);
+    return { messages: kept };
+  });
+```
+
+Save, `/reload`, and ask "When is our deadline?" again: it no longer knows. Third, summarize
+instead: the Step 3 block of `solution.ts`. Save, `/reload`, ask again: 12 December. The summary
+appears as a notice, and the footer shows the count before and after.
+
+## Step 4 · Sub-agents
+
+Start a fresh conversation, under the cap, add the Step 4 block, save, then:
+
+```text
+/new
+```
+
+```text
+/reload
+```
+
+```text
+Use two sub-agents in parallel: one counts the primes below 1,000,000, the other the primes below 2,000,000. Then compare the two counts.
+```
+
+Two `subagent` calls in one reply run at once; the answers are 78,498 and 148,933. The footer stays
+low: the scripts and their output stayed in the sub-agents' windows.
+
+## Step 5 · Memory
+
+First show the gap:
+
+```text
+/new
+```
+
+```text
+When is our deadline?
+```
+
+Add the Step 5 block, save, `/reload`, then:
+
+```text
+Remember that our deadline is 12 December.
+```
+
+```text
+!!cat memory.md
+```
+
+Then `/new` again and ask "When is our deadline?": 12 December, from the system prompt.
+
+## After class
+
+Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
+
+## If something breaks
+
+- If `/reload` reports an error, copy that step's block from `solution.ts` into `scratch.ts`.
+- To run the finished harness:
+
+  ```sh
+  cd sessions/02-research-agents/cursus/demos/harness && mise exec -- npm run --silent solution
+  ```
+
+`../../../tests/lessons/harness.test.mjs` runs `solution.ts` and the two Step 3 blocks above in Pi
+with a scripted model, without an API key, and checks that the deck's commands match this runbook.

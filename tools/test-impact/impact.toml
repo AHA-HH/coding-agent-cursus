@@ -37,6 +37,7 @@ paths = [
   "docs/adr/**",
   "setup/*.md",
   "sessions/*_bkp/**",
+  "sessions/02-research-agents/README.md",
   "tools/html-pages/research.md",
 ]
 
@@ -192,6 +193,9 @@ tiny-lm = ["sessions/01-fundamentals/cursus/labs/tiny-lm.html", "sessions/01-fun
 tokenizer = ["sessions/01-fundamentals/cursus/labs/tokenizer.html", "sessions/01-fundamentals/cursus/fixtures/next_token.json"]
 verifier-gaming = ["sessions/01-fundamentals/cursus/labs/verifier-gaming.html"]
 world-model = ["sessions/01-fundamentals/cursus/labs/world-model.html"]
+# Session 2's live build: the deck's notes, the runbook, and the harness the suite runs in Pi.
+harness = ["sessions/02-research-agents/cursus/01-harness.html", "sessions/02-research-agents/cursus/demos/harness/**",
+           "sessions/02-research-agents/tests/lessons/scripted-model.ts"]
 # The page tooling: the shared components page, the templates and assets, the checker.
 components-a11y = ["sessions/01-fundamentals/cursus/demos/components.html", "tools/html-pages/assets/**"]
 components-tooling = ["sessions/01-fundamentals/cursus/demos/components.html", "tools/html-pages/templates/**", "tools/html-pages/assets/**"]
