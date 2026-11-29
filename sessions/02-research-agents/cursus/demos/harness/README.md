@@ -8,12 +8,19 @@ parts one at a time to `scratch.ts`, run `/reload`, and send the same request ag
 | `scratch.ts` | The file you edit live: the imports and an empty extension. |
 | `solution.ts` | The finished harness, one block per step. |
 | `workspace/` | Where Pi starts. Tool paths resolve from here. |
-| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts`; `npm run solution` loads `solution.ts`. |
+| `backend.ts` | The model: the course endpoint's `coursework` pool, as the provider `rhi`. Not edited live. |
+| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts`; `npm run solution` loads `solution.ts`. Both run on `rhi/coursework`. |
 
 ## Before class
 
-Install Pi once with the [Session 02 setup](../../../../../setup/README.md#session-02-inside-an-agent-harness).
-In the terminal you present from, set `OPENAI_API_KEY` to a key with access to `gpt-5.4-mini`.
+Install Pi and `rhi`, and log in, with the [Session 02 setup](../../../../../setup/README.md#session-02-inside-an-agent-harness).
+Book a session of the `coursework` pool hours before class (the endpoint's sessions runbook), then
+wait until it serves:
+
+```sh
+rhi wait coursework
+```
+
 Rehearse the whole build once and save it with `/export rehearsal.html`: if the network fails in
 class, open that file instead. Then reset, from the repository root. `git clean -fdX` deletes only
 the files the agent wrote: `workspace/.gitignore` ignores everything but the README.
@@ -49,7 +56,9 @@ What is in README.md?
 How many primes are there below 1,234,567?
 ```
 
-It cannot see the folder, and the prime count is a guess. The true count is 95,360.
+It cannot see the folder. Asked for the README, its thinking (Ctrl+T expands it) says it will read
+the file, then the reply is empty, or says it cannot: it has no tool to read with. The prime count
+is a guess. The true count is 95,360.
 
 ## Step 1 · Tools: files
 
@@ -87,7 +96,8 @@ List the files here.
 How many primes are there below 1,234,567? Compute it.
 ```
 
-It writes a script with `write_file`, runs it with `shell`, and answers 95,360.
+It runs a Python sieve with `shell`, sometimes saved first with `write_file`, and answers 95,360.
+If it reaches for a library that is not installed, it reads the error and writes its own sieve.
 
 ## Step 3 · Context
 
@@ -187,12 +197,30 @@ Remember that our deadline is 12 December.
 
 Then `/new` again and ask "When is our deadline?": 12 December, from the system prompt.
 
+## If the endpoint is down
+
+When `rhi status` shows `coursework` unavailable, or Pi reports `no_session`, `warming` or
+`capacity_unavailable`, switch to the fallback: a ChatGPT subscription, through Pi's built-in
+provider `openai-codex`. Sign in once, as in the setup. Quit Pi with Ctrl+D and start it again with
+the model as one more flag:
+
+```sh
+cd sessions/02-research-agents/cursus/demos/harness && mise exec -- npm run --silent pi -- --model openai-codex/gpt-6-luna
+```
+
+The last `--model` wins. Sub-agents start with the same flags, so they use the fallback too. The
+conversation starts over; `scratch.ts` keeps its edits. Every step works the same on it. In Step 0
+it says it cannot read the README instead of going silent, and its prime count is a confident
+number, now and then the exact one, never computed.
+
 ## After class
 
 Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
 
 ## If something breaks
 
+- If Pi stops on `Model "rhi/coursework" not found`, `rhi` has no endpoint stored: run the login of
+  the setup.
 - If `/reload` reports an error, copy that step's block from `solution.ts` into `scratch.ts`.
 - To run the finished harness:
 

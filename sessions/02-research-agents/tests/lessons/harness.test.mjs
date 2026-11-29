@@ -1,7 +1,8 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,11 +37,13 @@ function workspace() {
   return dir;
 }
 
-// The flags `npm run pi` passes to Pi, read from package.json.
+// The flags `npm run pi` passes to Pi, read from package.json, with its relative paths made absolute.
 function flags() {
   const script = JSON.parse(readFileSync(path.join(demo, 'package.json'), 'utf8')).scripts.harness;
   assert.match(script, /^cd workspace && pi /);
-  return [...script.slice('cd workspace && pi '.length).matchAll(/"([^"]*)"|(\S+)/g)].map(m => m[1] ?? m[2]);
+  return [...script.slice('cd workspace && pi '.length).matchAll(/"([^"]*)"|(\S+)/g)]
+    .map(m => m[1] ?? m[2])
+    .map(flag => flag.startsWith('../') ? path.resolve(demo, 'workspace', flag) : flag);
 }
 
 // The fenced code blocks of `text` in `language` (a regex alternation), without their indent.
@@ -63,11 +66,13 @@ function withStep3(block) {
 
 // One Pi run in print mode. Prompts go on the command line; `stdin` is read as the only prompt, which
 // keeps it out of the flags a sub-agent copies.
-function pi(cwd, extension, { prompts = [], stdin = '' } = {}) {
+function pi(cwd, extension, { prompts = [], stdin = '', model = ['-e', scripted, '--model', 'scripted/model'], env = {} } = {}) {
   return new Promise(resolve => {
-    const args = [cli, ...flags(), '-e', scripted, '--model', 'scripted/model', '-e', extension];
+    const args = [cli, ...flags(), ...model, '-e', extension];
     if (prompts.length) args.push('--print', ...prompts);
-    const child = spawn(process.execPath, args, { cwd, env: { ...process.env, PI_CODING_AGENT_DIR: tempDir() } });
+    const child = spawn(process.execPath, args, {
+      cwd, env: { ...process.env, PI_CODING_AGENT_DIR: tempDir(), XDG_CONFIG_HOME: tempDir(), ...env },
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', chunk => { stdout += chunk; });
@@ -82,6 +87,42 @@ async function echo(cwd, extension, history = []) {
   assert.equal(run.code, 0, run.stderr);
   return JSON.parse(run.stdout.trim().split('\n').at(-1));
 }
+
+test('backend.ts sends the build to the address `rhi login` stored, with the key `rhi token` prints', async () => {
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      requests.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(body) });
+      const chunk = data => response.write(`data: ${JSON.stringify(data)}\n\n`);
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      chunk({ id: 'c', object: 'chat.completion.chunk', model: 'coursework', choices: [{ index: 0, delta: { role: 'assistant', content: 'pong' }, finish_reason: null }] });
+      chunk({ id: 'c', object: 'chat.completion.chunk', model: 'coursework', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] });
+      response.end('data: [DONE]\n\n');
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const config = tempDir();
+    mkdirSync(path.join(config, 'rhi'));
+    writeFileSync(path.join(config, 'rhi/config.json'), JSON.stringify({ endpoint: `http://127.0.0.1:${server.address().port}` }));
+    const bin = tempDir();
+    writeFileSync(path.join(bin, 'rhi'), '#!/bin/sh\n[ "$1" = token ] && echo rhi_test_key\n', { mode: 0o755 });
+
+    const run = await pi(workspace(), path.join(demo, 'scratch.ts'), {
+      prompts: ['ping'], model: [], env: { XDG_CONFIG_HOME: config, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+    });
+    assert.equal(run.code, 0, run.stderr);
+    assert.equal(run.stdout.trim(), 'pong');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, '/v1/chat/completions');
+    assert.equal(requests[0].authorization, 'Bearer rhi_test_key');
+    assert.equal(requests[0].body.model, 'coursework');
+  } finally {
+    server.close();
+  }
+});
 
 test('scratch.ts starts as the model alone, with every import the steps use', async () => {
   const imports = text => text.split('\n').filter(line => line.startsWith('import '));

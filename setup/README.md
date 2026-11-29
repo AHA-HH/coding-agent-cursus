@@ -34,10 +34,35 @@ cd cursus/demos/harness
 mise exec -- npm run --silent pi -- --version
 ```
 
-The live build needs `OPENAI_API_KEY` in the presenting terminal, for an API project with access
-to `gpt-5.4-mini`; its [runbook](../sessions/02-research-agents/cursus/demos/harness/README.md)
-has every step. The [deck](../sessions/02-research-agents/cursus/01-harness.html) opens directly
-from disk.
+The live build runs on the course's inference endpoint,
+[research-harness-inference](https://github.com/GuilhemBusset/research-harness-inference). Its
+`coursework` pool serves an open-weight model during the sessions the instructor books. Install
+its CLI, `rhi`, pinned to the commit the build was rehearsed with. Then log in once, with the
+endpoint's address from the course's private channel:
+
+```sh
+uv tool install "git+https://github.com/GuilhemBusset/research-harness-inference@19491e2233ffa9ddceec030d3cd2e64a406d1637#subdirectory=client"
+rhi login --endpoint https://inference.example.com
+```
+
+uv installs `rhi` in its tool directory (`uv tool dir`) and links the command into `~/.local/bin`.
+The login stores the address in `~/.config/rhi/config.json`, and the key in the system keychain
+or in `~/.config/rhi/key`. The build's `backend.ts` reads the address from there and runs
+`rhi token` for the key, so neither is in this repository. The login also points Claude Code
+(`~/.claude/settings.json`) and a Codex profile at the endpoint. To keep Claude Code on its own
+provider, run the login with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` set to an empty folder.
+
+The fallback, when the endpoint has no session, is a ChatGPT subscription through Pi's built-in
+`openai-codex` provider. It needs no API key. Sign in once from `cursus/demos/harness`. Pi saves
+the token in `~/.pi/agent/auth.json`:
+
+```sh
+mise exec -- npx pi auth login openai-codex
+```
+
+The [runbook](../sessions/02-research-agents/cursus/demos/harness/README.md) has every step, and
+the switch to the fallback. The [deck](../sessions/02-research-agents/cursus/01-harness.html)
+opens directly from disk.
 
 ## Archived Session 2: Python and Pi toolchain
 

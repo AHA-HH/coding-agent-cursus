@@ -7,13 +7,15 @@ and memory, one step at a time.
 | Path | What it is |
 | --- | --- |
 | `cursus/01-harness.html` | The deck. Each step slide's notes hold the exact commands and prompts. |
-| `cursus/demos/harness/` | The live build: [runbook](cursus/demos/harness/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `workspace/` (where the agent works). |
+| `cursus/demos/harness/` | The live build: [runbook](cursus/demos/harness/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `backend.ts` (the model), `workspace/` (where the agent works). |
 | `tests/lessons/harness.test.mjs` | Runs `solution.ts` in Pi with a scripted model, and checks the deck's commands against the runbook. |
 
 ## Setup
 
 Install Node and Pi with the [Session 02 setup](../../setup/README.md#session-02-inside-an-agent-harness).
-The live build needs `OPENAI_API_KEY`; the tests do not.
+The live build runs on the course's endpoint, through `rhi`, while a session of its `coursework`
+pool is booked. Its fallback is a ChatGPT subscription through Pi's `openai-codex` provider. The
+tests need neither.
 
 ## Tests
 
