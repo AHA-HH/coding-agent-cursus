@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en" data-page-kind="deck" data-design-system="cursus">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build a research harness</title>
+  <!-- shared-style:begin -->
+  <style>/* Shared editorial primitives. Keep content readable before enhancement. */
+:root {
+  color-scheme: dark;
+  --paper: #0A1013;
+  --sheet: #111B1F;
+  --ink: #E3ECE7;
+  --secondary: #A3B3AD;
+  --muted: #8FA39B;
+  --rule: #2B3B3F;
+  --faint: #18252A;
+  --accent: #3EC3A9;
+  --accent-soft: #153B35;
+  --amber: #E4A94A;
+  --amber-soft: #3D2F17;
+  --red: #F07A70;
+  --red-soft: #3F1F1C;
+  --on: #0A1013;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --space: clamp(1rem, 3vw, 2rem);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-block: 1rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.65 var(--sans); }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .15em; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+::selection { background: var(--accent); color: var(--paper); }
+.skip-link { position: absolute; top: .5rem; left: 1rem; padding: .5rem 1rem; background: var(--sheet); z-index: 10; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.shell { width: min(100% - 2rem, 72rem); margin-inline: auto; padding-block: var(--space); }
+.masthead { border-bottom: 1px solid var(--rule); padding-block: var(--space); margin-bottom: var(--space); }
+.eyebrow, .label { color: var(--accent); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); max-width: 20ch; margin: .5rem 0 1rem; }
+h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); margin-block: 0 1rem; }
+h3 { font-size: 1.25rem; margin-block: 0 .75rem; }
+p, ul, ol, pre, table, details { margin-block: 0 1.25rem; }
+li + li { margin-top: .5rem; }
+.lede { font-size: clamp(1.125rem, 2vw, 1.4rem); color: var(--secondary); max-width: 60ch; }
+.prose { max-width: 72ch; }
+.prose > section { margin-block: 2.5rem; }
+.muted, .source { color: var(--muted); }
+.source { font-size: .875rem; margin-top: 1.5rem; }
+.accent { color: var(--accent); }
+.amber { color: var(--amber); }
+.warning { color: var(--red); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space); }
+.grid > * { min-width: 0; }
+.process-figure { margin: 1.5rem 0; }
+.process-figure figcaption { color: var(--secondary); margin-bottom: 1rem; }
+.process { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+.process > li { position: relative; flex: 1 1 13rem; display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-width: 0; margin: 0; padding: 1.25rem .5rem 1.25rem 2rem; border-block: 1px solid var(--rule); }
+.process > li + li::before { content: "→"; position: absolute; left: .125rem; top: 50%; transform: translateY(-50%); color: var(--muted); font: 1.5rem var(--mono); }
+.process strong, .process-value { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.3; overflow-wrap: anywhere; }
+.process .metric { font-size: 3rem; margin: 0; }
+.process > li > span:last-child:not(.label) { color: var(--secondary); }
+@media (max-width: 599px) {
+  .process { flex-direction: column; gap: 2rem; }
+  .process > li { flex-basis: auto; padding-inline: .5rem; }
+  .process > li + li::before { content: "↓"; left: 50%; top: -1.75rem; transform: translateX(-50%); }
+}
+.panel { background: var(--sheet); border-top: 2px solid var(--rule); padding: var(--space); }
+.callout { border-left: 3px solid var(--accent); padding: .75rem 1.25rem; background: var(--sheet); margin-block: 1.5rem; }
+.callout > :last-child, .panel > :last-child { margin-bottom: 0; }
+code, pre, output, .metric { font-family: var(--mono); }
+code { font-size: .9em; overflow-wrap: anywhere; }
+pre { padding: 1.25rem; background: var(--sheet); border: 1px solid var(--rule); overflow-x: auto; line-height: 1.6; }
+pre code { overflow-wrap: normal; }
+.table-wrap { max-width: 100%; overflow-x: auto; margin-bottom: 1.25rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { text-align: left; color: var(--secondary); padding-bottom: .75rem; }
+th, td { padding: .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 650; }
+td code { overflow-wrap: normal; }
+details { border-block: 1px solid var(--rule); padding: 1rem 0; }
+summary { cursor: pointer; font-weight: 650; min-height: 44px; padding-block: .5rem; }
+details[open] summary { margin-bottom: 1rem; }
+button, input, select, textarea { font: inherit; }
+select, textarea, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) { max-width: 100%; min-height: 44px; padding: .5rem .75rem; color: var(--ink); background: var(--sheet); border: 1px solid var(--muted); border-radius: .2rem; }
+textarea { width: 100%; min-height: 7rem; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+button { min-height: 44px; min-width: 44px; padding: .5rem 1rem; border: 1px solid var(--muted); border-radius: .2rem; color: var(--ink); background: var(--sheet); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:disabled { color: var(--muted); cursor: default; border-color: var(--rule); }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); }
+label { display: block; font-weight: 650; margin-bottom: .5rem; }
+.metric { font-size: clamp(1.75rem, 4vw, 3rem); font-variant-numeric: tabular-nums; line-height: 1.2; margin-block: .5rem; }
+dl { margin: 0; }
+dd { margin-inline: 0; }
+meter, .meter { width: 100%; height: 1rem; }
+meter::-webkit-meter-bar { background: var(--faint); border: 1px solid var(--rule); border-radius: 0; }
+meter::-webkit-meter-optimum-value { background: var(--accent); }
+meter::-webkit-meter-suboptimum-value { background: var(--amber); }
+meter::-webkit-meter-even-less-good-value { background: var(--red); }
+meter::-moz-meter-bar { background: var(--accent); }
+meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--amber); }
+meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--red); }
+svg { display: block; max-width: 100%; height: auto; }
+svg text { fill: var(--ink); font-family: var(--sans); }
+svg .mono { font-family: var(--mono); }
+svg line { stroke: var(--rule); }
+.f-ink { fill: var(--ink); } .f-secondary { fill: var(--secondary); } .f-muted { fill: var(--muted); }
+.f-paper { fill: var(--paper); } .f-sheet { fill: var(--sheet); } .f-rule { fill: var(--rule); } .f-faint { fill: var(--faint); }
+.f-accent { fill: var(--accent); } .f-accent-soft { fill: var(--accent-soft); }
+.f-amber { fill: var(--amber); } .f-amber-soft { fill: var(--amber-soft); }
+.f-red { fill: var(--red); } .f-red-soft { fill: var(--red-soft); } .f-on { fill: var(--on); } .f-none { fill: none; }
+.s-ink { stroke: var(--ink); } .s-secondary { stroke: var(--secondary); } .s-muted { stroke: var(--muted); }
+.s-rule { stroke: var(--rule); } .s-accent { stroke: var(--accent); } .s-amber { stroke: var(--amber); }
+.s-red { stroke: var(--red); } .s-sheet { stroke: var(--sheet); } .s-none { stroke: none; }
+footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; color: var(--muted); font-size: .875rem; }
+[data-slide] { padding: var(--space); background: var(--sheet); border-top: 2px solid var(--rule); margin-block: 0 1.5rem; scroll-margin-top: 1rem; }
+[data-slide] .panel, [data-slide] pre { background: var(--paper); }
+[data-slide] > :last-child { margin-bottom: 0; }
+[data-deck-nav] { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding-block: .5rem; }
+[data-slide-status] { color: var(--secondary); font: .875rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+@media screen and (min-width: 800px) and (min-height: 600px) {
+  [data-deck-paged] .shell { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .75rem; padding-block: .75rem; }
+  [data-deck-paged] .masthead { margin: 0; padding: 0 0 .5rem; }
+  [data-deck-paged] .masthead .eyebrow { margin-bottom: .25rem; }
+  [data-deck-paged] .masthead h1 { max-width: none; font-size: clamp(1.5rem, 2.5vw, 2rem); margin: 0 0 .25rem; }
+  [data-deck-paged] .masthead .lede { max-width: none; font-size: 1rem; margin: 0; }
+  [data-deck-paged] [data-deck] { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem; }
+  [data-deck-paged] [data-slide] { grid-area: 1 / 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 1.25rem 1.5rem; }
+  [data-deck-paged] [data-slide] { display: flex; flex-direction: column; justify-content: safe center; }
+  /* Keep intrinsic content height so dense slides scroll from their first line. */
+  [data-deck-paged] [data-slide] > * { flex-shrink: 0; }
+  [data-deck-paged] [data-slide] h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
+  [data-deck-paged] [data-slide] > .eyebrow { margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] > .callout { margin-block: .5rem; padding-block: .5rem; }
+  [data-deck-paged] [data-deck-nav] { grid-area: 2 / 1; }
+  [data-deck-paged] footer { margin: 0; padding-top: .5rem; }
+  [data-deck-paged] .process-figure { margin-block: .5rem; }
+  [data-deck-paged] .process-figure figcaption { margin-bottom: .5rem; }
+  [data-deck-paged] .process { margin-bottom: .5rem; }
+  [data-deck-paged] .process > li { padding-block: .5rem; }
+  [data-deck-paged] .process strong, [data-deck-paged] .process-value { font-size: clamp(1.35rem, 2.4vw, 1.95rem); }
+  [data-deck-paged] .process > li > span:last-child:not(.label) { font-size: 1.125rem; }
+  [data-deck-paged] .process .metric { font-size: 2.25rem; }
+}
+/* components:begin */
+/* Shared interaction components; contracts in GUIDE.md, Interaction components. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+[data-predict], [data-formula], [data-stepper] { margin-block: 1.5rem; }
+[data-predict-question] { margin: 0 0 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: .2rem; min-width: 0; }
+[data-predict-question] legend { font-weight: 650; padding-inline: .25rem; }
+[data-predict-question] .choice { display: flex; align-items: center; gap: .75rem; margin: 0; }
+[data-predict-question] .choice + .choice { margin-top: .25rem; }
+[data-predict-question] .choice label { flex: 1 1 auto; min-width: 0; margin: 0; padding-block: .5rem; font-weight: 400; cursor: pointer; }
+[data-predict] input[type="radio"] { flex: none; width: 44px; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+[data-predict] input[type="radio"]:disabled, [data-predict] input[type="radio"]:disabled + label { cursor: default; }
+[data-predict-result] { margin: 1rem 0 .5rem; color: var(--ink); font-weight: 650; }
+[data-predict-result]:empty { display: none; }
+[data-predict-answer] { margin-top: 1rem; padding: .75rem 1rem; border-left: 3px solid var(--accent); background: var(--paper); }
+[data-predict-answer] > :last-child { margin-bottom: 0; }
+.predict-actions, .formula-row, [data-step-controls] { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+[data-predict-status], [data-step-status] { margin: .75rem 0 0; color: var(--ink); font: .875rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+figure:has(> [data-prob-chart]) { margin-inline: 0; }
+figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-bottom: 1rem; }
+[data-prob-chart] { list-style: none; padding: 0; margin: 0 0 1rem; }
+[data-prob-row] { display: grid; grid-template-columns: clamp(4.5rem, 25%, 9rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: .75rem; }
+[data-prob-row] + [data-prob-row] { margin-top: .5rem; }
+[data-prob-label] { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+[data-prob-row][data-highlight] [data-prob-label] { font-weight: 700; }
+[data-prob-value] { grid-column: 3; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.prob-bar { grid-column: 2; width: 100%; height: 1rem; overflow: visible; }
+[data-formula] output { display: block; margin-block: .5rem 1rem; color: var(--ink); overflow-wrap: anywhere; }
+[data-step-stage] { padding: 1rem 1.25rem; border: 1px solid var(--rule); border-radius: .2rem; min-height: 44px; }
+[data-step-stage] > [data-step] > :last-child { margin-bottom: 0; }
+[data-step-stage] > [data-step] + [data-step] { margin-top: 1.25rem; }
+[data-step-controls] { margin-top: .75rem; }
+[data-step-controls] [data-step-status] { margin: 0; }
+@media print {
+  [data-predict-answer][hidden], [data-stepper] [data-step][hidden] { display: block !important; }
+  .predict-actions, [data-predict-status], [data-step-controls], [data-formula-reset] { display: none !important; }
+}
+/* components:end */
+@media (prefers-reduced-motion: no-preference) {
+  button, a { transition: color .15s ease, border-color .15s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  :root { color-scheme: light; --paper: #fff; --sheet: #fff; --ink: #14212B; --secondary: #34443D; --muted: #46584F; --rule: #BBC8C0; --faint: #E4EAE5; --accent: #086553; --accent-soft: #D2EAE2; --amber: #80510C; --amber-soft: #F3E4C6; --red: #A32922; --red-soft: #F6DAD5; --on: #fff; }
+  body { font-size: 11pt; }
+  .shell { width: 100%; padding: 0; }
+  .skip-link, [data-deck-nav], .lab-controls { display: none !important; }
+  [data-slide][hidden], [data-slide] { display: block !important; min-height: 0 !important; break-before: page; margin: 0; }
+  [data-slide]:first-of-type { break-before: auto; }
+  h1, h2, h3, summary { break-after: avoid; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre code { overflow-wrap: anywhere; }
+  .table-wrap { overflow: visible; }
+  tr, .callout, .panel { break-inside: avoid; }
+  /* Modern browsers expose closed disclosure content without JavaScript. */
+  details::details-content { display: block; content-visibility: visible; height: auto; }
+  details > :not(summary) { display: block !important; }
+  a { color: inherit; }
+}
+</style>
+  <!-- shared-style:end -->
+  <style>/* Page-specific layout for Session 2's research-harness deck; uses the shared tokens. */
+.cite { color: var(--muted); font-size: .875rem; line-height: 1.5; margin: .75rem 0 0; padding-top: .5rem; border-top: 1px solid var(--rule); }
+.cite cite { font-style: normal; color: var(--secondary); }
+.say { font-size: 1.2rem; line-height: 1.45; max-width: 80ch; color: var(--secondary); }
+.say strong { color: var(--ink); }
+/* The question, as the class will ask it. */
+.question { margin: .25rem 0 1.25rem; padding: .25rem 0 .25rem 1.25rem; border-left: 4px solid var(--accent); }
+.question p { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 650; line-height: 1.3; max-width: 46ch; }
+.question figcaption { color: var(--secondary); font-size: 1rem; margin-bottom: .35rem; }
+/* The four parts, left to right as a claim moves. */
+.parts { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem 1.75rem; }
+.parts > li { position: relative; margin: 0; padding: .6rem .9rem .7rem; background: var(--paper); border-top: 3px solid var(--accent); min-width: 0; }
+.parts > li + li::before { content: "→"; position: absolute; left: -1.45rem; top: 50%; transform: translateY(-50%); color: var(--muted); font: 1.4rem var(--mono); }
+.parts .who { display: block; color: var(--accent); font-weight: 650; font-size: 1rem; }
+.parts strong { display: block; font-size: 1.15rem; line-height: 1.3; margin-block: .15rem .4rem; }
+.parts .made { display: block; color: var(--ink); font-size: 1rem; line-height: 1.4; margin-bottom: .35rem; }
+.parts .from { display: block; color: var(--secondary); font-size: 1rem; line-height: 1.4; }
+.parts code { color: var(--ink); }
+.flow { margin: 0 0 .75rem; color: var(--secondary); font-size: 1.05rem; max-width: 90ch; }
+.flow strong { color: var(--ink); }
+@media (max-width: 899px) {
+  .parts { grid-template-columns: minmax(0, 1fr); }
+  .parts > li + li::before { content: none; }
+}
+/* Five steps in a row, the first two marked: they come before any code. */
+.steps { list-style: none; padding: 0; margin: .25rem 0 1rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem 1.25rem; counter-reset: step; }
+.steps > li { position: relative; margin: 0; padding: .5rem .25rem 0 2.2rem; border-top: 2px solid var(--rule); min-width: 0; font-size: 1.1rem; line-height: 1.4; }
+.steps > li::before { counter-increment: step; content: counter(step); position: absolute; left: .15rem; top: .45rem; font: 700 1.5rem/1 var(--mono); color: var(--muted); }
+.steps > li.first { border-top-color: var(--accent); }
+.steps > li.first::before { color: var(--accent); }
+@media (max-width: 899px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+/* One case of an eval: the input, the expected output, and the verdict before and after. */
+.eval { margin: 0 0 .75rem; }
+.eval figcaption { color: var(--secondary); margin-bottom: .5rem; font-size: 1.05rem; }
+.eval-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); gap: .75rem 1.25rem; }
+.eval-row > div { margin: 0; padding: .45rem .75rem .5rem; background: var(--paper); border-top: 2px solid var(--rule); min-width: 0; }
+.eval-row dt { color: var(--secondary); font-size: .95rem; }
+.eval-row dd { margin: .15rem 0 0; font-size: 1.15rem; line-height: 1.35; }
+.eval-row .bad { border-top-color: var(--red); }
+.eval-row .bad dd { color: var(--red); }
+.eval-row .good { border-top-color: var(--accent); }
+.eval-row .good dd { color: var(--accent); font-weight: 650; }
+.eval-row code { white-space: nowrap; }
+@media (max-width: 799px) { .eval-row { grid-template-columns: minmax(0, 1fr); } }
+/* Keep or revert. */
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2.5rem; margin-bottom: .25rem; }
+@media (max-width: 799px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+.two-col h3 { margin-bottom: .6rem; font-size: 1.15rem; color: var(--secondary); letter-spacing: -.01em; }
+.gate { margin: 0; padding-left: 2.2rem; font-size: 1.2rem; line-height: 1.4; }
+.gate li + li { margin-top: .45rem; }
+.gate li::marker { color: var(--accent); font-family: var(--mono); font-weight: 700; }
+.cap-table { margin-bottom: .5rem; }
+.cap-table th, .cap-table td { padding: .45rem .6rem; font-size: 1.1rem; }
+.cap-table thead th { color: var(--secondary); font-weight: 600; font-size: 1rem; }
+.cap-table .up { color: var(--accent); font-weight: 700; }
+.cap-table .down { color: var(--red); font-weight: 700; }
+.verdict { margin: .4rem 0 0; padding: .35rem .8rem; border-left: 4px solid var(--red); background: var(--red-soft); font-weight: 650; }
+/* The four parts and their files. */
+.table-wrap:has(> .teams) { margin-bottom: .75rem; }
+.teams { margin-bottom: 0; }
+@media (max-width: 599px) { .teams { min-width: 38rem; } }
+.teams th, .teams td { padding: .35rem .75rem; font-size: 1.1rem; }
+.teams thead th { color: var(--secondary); font-weight: 600; font-size: 1rem; }
+.teams td:first-child { font-weight: 700; white-space: nowrap; }
+.teams td code { color: var(--accent); }
+.start { margin: 0 0 .6rem; padding: .45rem 1rem; border-left: 4px solid var(--accent); background: var(--paper); font-size: 1.1rem; }
+.start code { overflow-wrap: anywhere; }
+/* Speaker notes, as in Session 1: at the bottom of the slide, collapsed. */
+.speaker-notes { margin: .75rem 0 0; padding: 0; border-top: 1px dashed var(--rule); border-bottom: 0; font-size: .9375rem; line-height: 1.55; }
+.speaker-notes > summary { min-height: 44px; padding-block: .6rem 0; color: var(--muted); font: 600 .8125rem/1.5 var(--mono); letter-spacing: .06em; }
+.speaker-notes[open] > summary { margin-bottom: .5rem; }
+.notes-body { max-height: min(40vh, 22rem); overflow-y: auto; overflow-wrap: anywhere; padding: .25rem .75rem .25rem 0; color: var(--secondary); }
+.notes-body p { margin-bottom: .6rem; }
+.notes-body > :last-child { margin-bottom: 0; }
+.notes-body strong { color: var(--ink); }
+.notes-prompt pre { margin: .4rem 0 .8rem; padding: .75rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.5 var(--mono); }
+.notes-prompt button { margin-left: .4rem; }
+@media screen and (min-width: 800px) and (min-height: 600px) {
+  [data-deck-paged] .masthead .lede { display: none; }
+  [data-deck-paged] [data-slide] h2 { font-size: clamp(1.6rem, 2.6vw, 2.35rem); margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] p, [data-deck-paged] [data-slide] ol { margin-bottom: .75rem; }
+  [data-deck-paged] [data-slide] > .speaker-notes { margin-top: auto; }
+}
+@media print {
+  .notes-body { max-height: none; overflow: visible; color: inherit; }
+}
+</style>
+  <meta name="cursus-theme-sha256" content="e7c68aab92bb43799e27bdb9f98e0a0bd2992a7a2d983d889c0b6b306f1511f5">
+  <meta name="cursus-script-sha256" content="7ff3abc6b625adc1137abf124a18271a847d2f3a139724f99eeb8e6ae6a74986">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to slides</a>
+  <div class="shell">
+    <header class="masthead">
+      <p class="eyebrow">Session 2 · Research agents</p>
+      <h1 id="deck-title">Build a research harness</h1>
+      <p class="lede">Teams turn a small agent harness into one that does research, then keep only the parts their runs justify.</p>
+    </header>
+    <main id="content" data-deck tabindex="-1" aria-labelledby="deck-title">
+      <section id="exercise" data-slide tabindex="-1" aria-labelledby="exercise-title">
+        <p class="eyebrow">The exercise</p>
+        <h2 id="exercise-title">Teams turn a small agent harness into one that does research.</h2>
+        <figure class="question">
+          <figcaption>The question for the whole class</figcaption>
+          <p>Does changing only an agent’s harness, and not its model, improve its results, and how should we decide whether to keep a harness change?</p>
+        </figure>
+        <p class="say">Each team builds one part of the same harness. At the end, the class has <strong>a brief whose every claim a reader can check</strong>, and decides from the runs <strong>which parts to keep</strong>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> the starter is a small agent harness in Pi. The model can read and write files, run a shell command and start a sub-agent, and every run is logged. Asked a research question, it answers, but its citations are guesses and nothing checks them. Each team adds one part so that every claim in the brief can be checked.</p>
+            <p>The question is about the subject of today. Its sources are four arXiv abstracts, one sentence per line, so <code>[swe-agent L5]</code> names one sentence. A class can bring its own question instead.</p>
+            <div class="notes-prompt">
+              <p><strong>Do:</strong> run the harness as shipped once, and keep the run for the end. <button type="button" data-copy="run-base" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="run-base">cd sessions/02-research-agents/cursus/demos/harness &amp;&amp; PARTS=none mise exec -- npm run --silent research:run</pre>
+            </div>
+            <p><strong>Transition:</strong> “Which parts does a harness need to do research?”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="parts" data-slide tabindex="-1" aria-labelledby="parts-title">
+        <p class="eyebrow">The parts</p>
+        <h2 id="parts-title">A research harness has four parts. Each team builds one.</h2>
+        <p class="flow">A claim moves left to right: found, kept, written, checked. A <strong>tool</strong> is an action the model can call. An <strong>event handler</strong> is code Pi runs at a set moment, such as before each model call.</p>
+        <ol class="parts" aria-label="The four parts of a research harness: what each decides, what it is made of, and what the starter has">
+          <li><span class="who">Sources</span><strong>How the model reaches the evidence</strong><span class="made">Two tools: <code>search</code> and <code>read</code></span><span class="from">As shipped: <code>read_file</code> shows no line numbers to cite.</span></li>
+          <li><span class="who">Evidence</span><strong>What survives when the window fills</strong><span class="made">An event handler before each model call</span><span class="from">As shipped: nothing is kept, nothing is cut.</span></li>
+          <li><span class="who">Control</span><strong>What happens next, and when to stop</strong><span class="made">Event handlers: before a run, before each tool call</span><span class="from">As shipped: the model stops when it wants, with no budget.</span></li>
+          <li><span class="who">Verification</span><strong>Whether the work can finish</strong><span class="made">One tool: <code>finish</code></span><span class="from">As shipped: nothing checks a citation.</span></li>
+        </ol>
+        <p class="cite">The four parts are Shah and Kathrotia’s runtime components: <a href="https://arxiv.org/html/2611.22299v1#S2">arXiv:2611.22299, §II</a>, 2026.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> Shah and Kathrotia split a harness into four runtime components: action interfaces, context and state, agent control, and verification and recovery. Those are our four parts. Follow one claim: Sources finds its sentence, Evidence keeps it when the conversation outgrows the window, Control decides what to do next and writes the claim, Verification checks the quote before the brief is published.</p>
+            <p>Each part is a tool, event handlers, or both. Point at the last line of each box: what the starter does today.</p>
+            <p><strong>Transition:</strong> “How do you build a part so that you know it works?”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="eval" data-slide tabindex="-1" aria-labelledby="eval-title">
+        <p class="eyebrow">Eval first</p>
+        <h2 id="eval-title">Build your part by writing its eval first.</h2>
+        <ol class="steps" aria-label="Five steps to build a part">
+          <li class="first">Name the failure you see in a run.</li>
+          <li class="first">Write the eval. It fails on the part as shipped.</li>
+          <li>Build the part.</li>
+          <li>Record its decisions with <code>run.trace()</code>.</li>
+          <li>Check: the eval passes, and the trace shows your part at work.</li>
+        </ol>
+        <figure class="eval">
+          <figcaption>An eval is a few cases: an input, and the output it must give.</figcaption>
+          <dl class="eval-row">
+            <div><dt>Input</dt><dd>“What pass@1 does SWE-agent reach on SWE-bench?”</dd></div>
+            <div><dt>Expected output</dt><dd>12.5%, cited <code>[swe-agent L9]</code></dd></div>
+            <div class="bad"><dt>On the part as shipped</dt><dd>must fail</dd></div>
+            <div class="good"><dt>With your part</dt><dd>must pass</dd></div>
+          </dl>
+        </figure>
+        <p class="say">A tool’s result names its source and line. Its error says what was wrong and what would work.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> five steps, for every part. Done means a check you ran, and here you write the check. Start from a failure you can point to in the run from slide 1, such as a citation to a line that does not say it. Then write a few cases, each an input and the output it must give. On the part as shipped they must fail: if they pass, they do not test your part.</p>
+            <p>Point at the case: one input, one expected output, a verdict before and after. The README has a check-script template, a scripted model to test the wiring without the real one, and a first prompt for your coding agent.</p>
+            <p><strong>Transition:</strong> “Your part works. Do we keep it?”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="keep" data-slide tabindex="-1" aria-labelledby="keep-title">
+        <p class="eyebrow">At the end</p>
+        <h2 id="keep-title">Keep a part only if its runs justify it.</h2>
+        <div class="two-col">
+          <div>
+            <h3>Compare a run without the part and a run with it. Keep the part only if:</h3>
+            <ol class="gate">
+              <li>it ran: its events are in the trace;</li>
+              <li>it fixes the failure its team named;</li>
+              <li>claims supported without it stay supported;</li>
+              <li>the run stays within budget.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>An optimizer raised a turn cap from 12 to 18</h3>
+            <div class="table-wrap" role="region" tabindex="0" aria-label="The turn-cap change and its effects">
+              <table class="cap-table">
+                <thead><tr><th scope="col">Measure</th><th scope="col">After the change</th></tr></thead>
+                <tbody>
+                  <tr><td>Development accuracy</td><td class="up">rose</td></tr>
+                  <tr><td>Validation accuracy</td><td class="down">dropped</td></tr>
+                  <tr><td>Tokens per task</td><td class="down">over the 110k cap</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="verdict">The change was rejected.</p>
+          </div>
+        </div>
+        <p class="cite">Source: D. Shah and N. Kathrotia, <cite>Harnesses That Improve Themselves</cite>, <a href="https://arxiv.org/html/2611.22299v1#S7">arXiv:2611.22299, §VII</a>, 2026.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Talk track:</strong> a change that looks better on the run you watched can still be worse. Shah and Kathrotia’s optimizer raised a coding agent’s turn cap from 12 to 18. Development accuracy rose, but validation accuracy dropped and token use went over the 110,000-token cap, so the change was rejected.</p>
+            <p>We do the same at the end, together. Run the question without a part and with it, and compare the two traces and briefs. Two runs of the same harness also differ by chance, so look for differences the part explains. Keep a part only if all four conditions hold; otherwise write down why.</p>
+            <p><strong>Transition:</strong> “Pick a part.”</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="start" data-slide tabindex="-1" aria-labelledby="start-title">
+        <p class="eyebrow">Your turn</p>
+        <h2 id="start-title">Pick a part and start with its eval.</h2>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="The four parts and their files">
+          <table class="teams">
+            <thead><tr><th scope="col">Part</th><th scope="col">File, in <code>research/</code></th><th scope="col">The decision your team makes</th></tr></thead>
+            <tbody>
+              <tr><td>Sources</td><td><code>parts/sources.ts</code></td><td>What must a search hit contain so a reader can reopen the evidence?</td></tr>
+              <tr><td>Evidence</td><td><code>parts/notebook.ts</code></td><td>When the window fills, which details must survive?</td></tr>
+              <tr><td>Control</td><td><code>parts/control.ts</code></td><td>When to look elsewhere, delegate, or write a qualified answer?</td></tr>
+              <tr><td>Verification</td><td><code>parts/verify.ts</code></td><td>What can code check about a citation, and what needs a reader?</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="start">Run <code>mise exec -- npm run --silent research</code> in <code>demos/harness/</code>, then read <code>research/README.md</code>.</p>
+        <p class="say">At the report-back, each team shows <strong>one decision</strong>, <strong>one failure its part catches</strong> and <strong>one trace event</strong>.</p>
+        <details class="speaker-notes">
+          <summary>Speaker notes</summary>
+          <div class="notes-body" tabindex="0">
+            <p><strong>Do:</strong> form the teams. Each team picks a part; two teams can take the same one. Each works on its own laptop and edits only its part’s file and its own <code>evals/</code> folder. The top of each file says what to decide, build and show. Spend the first fifteen minutes on the failure and the eval. The class shares one model: check wiring with the scripted model, and keep real runs for real checks.</p>
+            <p><strong>Report-back:</strong> three minutes a team. Each posts its file and its <code>evals/</code> folder in the course chat. Copy them into <code>research/</code>, run the harness with every part, and compare with the run from slide 1.</p>
+            <div class="notes-prompt">
+              <p>Run the harness with every part: <button type="button" data-copy="run-all" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="run-all">cd sessions/02-research-agents/cursus/demos/harness &amp;&amp; mise exec -- npm run --silent research:run</pre>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <nav data-deck-nav hidden aria-label="Slide navigation">
+        <button type="button" data-prev>Previous</button>
+        <span data-slide-status role="status" aria-live="polite" aria-atomic="true">Slide 1 of 5</span>
+        <button type="button" data-next>Next</button>
+        <span class="muted">← / → · PageUp / PageDown · Space · Home / End</span>
+      </nav>
+    </main>
+  </div>
+  <!-- shared-script:begin -->
+  <script>/* Classic script; each enhancement is optional and scoped to its own root. */
+(function () {
+  'use strict';
+
+  function enhanceDisclosurePrint() {
+    var snapshot = null;
+    function openForPrint() {
+      if (snapshot) return;
+      snapshot = Array.from(document.querySelectorAll('details')).map(function (details) {
+        return { element: details, open: details.open, name: details.getAttribute('name') };
+      });
+      // Named disclosure groups allow only one open member; suspend that grouping.
+      snapshot.forEach(function (item) { item.element.removeAttribute('name'); });
+      snapshot.forEach(function (item) { item.element.open = true; });
+    }
+    function restore() {
+      if (!snapshot) return;
+      snapshot.forEach(function (item) { item.element.open = false; });
+      snapshot.forEach(function (item) {
+        if (item.name !== null) item.element.setAttribute('name', item.name);
+        item.element.open = item.open;
+      });
+      snapshot = null;
+    }
+    var print = window.matchMedia('print');
+    window.addEventListener('beforeprint', openForPrint);
+    window.addEventListener('afterprint', restore);
+    print.addEventListener('change', function () {
+      if (print.matches) openForPrint();
+      else restore();
+    });
+    if (print.matches) openForPrint();
+  }
+
+  function enhanceDeck(deck) {
+    var slides = Array.from(deck.querySelectorAll('[data-slide]'));
+    var nav = deck.querySelector('[data-deck-nav]');
+    if (!slides.length || !nav) return;
+    var previous = nav.querySelector('[data-prev]');
+    var next = nav.querySelector('[data-next]');
+    var status = nav.querySelector('[data-slide-status]');
+    if (!previous || !next || !status) return;
+    var wide = window.matchMedia('(min-width: 800px) and (min-height: 600px)');
+    var print = window.matchMedia('print');
+    var printing = false;
+    var current = 0;
+
+    function hashIndex() {
+      var id;
+      try { id = decodeURIComponent(window.location.hash.slice(1)); }
+      catch (_) { return -1; }
+      if (!id) return 0;
+      var target = document.getElementById(id);
+      return target ? slides.indexOf(target.closest('[data-slide]')) : -1;
+    }
+
+    function render() {
+      var paged = wide.matches && !print.matches && !printing;
+      var focused = document.activeElement;
+      var hidingFocus = paged && slides.some(function (slide, index) {
+        return index !== current && slide.contains(focused);
+      });
+      var hidingNavFocus = !paged && nav.contains(focused);
+      document.documentElement.toggleAttribute('data-deck-paged', paged);
+      slides.forEach(function (slide, index) {
+        var inactive = paged && index !== current;
+        slide.hidden = inactive;
+        slide.toggleAttribute('inert', inactive);
+        slide.tabIndex = paged && !inactive ? 0 : -1;
+      });
+      nav.hidden = !paged;
+      previous.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+      status.textContent = 'Slide ' + (current + 1) + ' of ' + slides.length;
+      if (hidingFocus || hidingNavFocus) slides[current].focus({ preventScroll: true });
+      else if ((focused === previous && previous.disabled) || (focused === next && next.disabled)) {
+        var fallback = focused === previous ? next : previous;
+        (fallback.disabled ? slides[current] : fallback).focus({ preventScroll: true });
+      }
+    }
+
+    function go(index) {
+      index = Math.max(0, Math.min(slides.length - 1, index));
+      if (index === current) return;
+      current = index;
+      // pushState preserves Back/Forward without scrolling the page to the hash.
+      try { window.history.pushState(null, '', '#' + encodeURIComponent(slides[current].id)); }
+      catch (_) { window.location.hash = slides[current].id; }
+      render();
+    }
+
+    function readLocation() {
+      var index = hashIndex();
+      if (index >= 0) current = index;
+      render();
+      if (index >= 0 && window.location.hash) {
+        var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        if (target && target !== slides[current]) target.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    previous.addEventListener('click', function () { go(current - 1); });
+    next.addEventListener('click', function () { go(current + 1); });
+    document.addEventListener('keydown', function (event) {
+      if (nav.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var target = event.target;
+      if (target instanceof Element && (target.isContentEditable || target.closest('input, textarea, select, button, a, summary, pre, [role="region"], [tabindex]:not([data-slide]):not([data-deck]), [contenteditable], [role="button"], [role="slider"], [role="radio"], [role="tab"], [role="textbox"], [role="combobox"], [role="listbox"], [role="spinbutton"], audio, video'))) return;
+      var index;
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') index = current - 1;
+      else if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') index = current + 1;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = slides.length - 1;
+      else return;
+      event.preventDefault();
+      go(index);
+    });
+    window.addEventListener('hashchange', readLocation);
+    window.addEventListener('popstate', readLocation);
+    wide.addEventListener('change', render);
+    print.addEventListener('change', render);
+    window.addEventListener('beforeprint', function () { printing = true; render(); });
+    window.addEventListener('afterprint', function () { printing = false; render(); });
+    deck.setAttribute('data-enhanced', '');
+    readLocation();
+  }
+
+  function enhanceLab(lab) {
+    var slider = lab.querySelector('[data-budget]');
+    var output = lab.querySelector('[data-budget-output]');
+    var used = lab.querySelector('[data-budget-used]');
+    var remaining = lab.querySelector('[data-budget-remaining]');
+    var meter = lab.querySelector('[data-budget-meter]');
+    var reset = lab.querySelector('[data-reset]');
+    if (!slider || !output || !used || !remaining || !meter || !reset) return;
+    var total = Number(lab.getAttribute('data-budget-total'));
+    var fixed = Number(lab.getAttribute('data-budget-fixed'));
+    if (!Number.isFinite(total) || !Number.isFinite(fixed) || total <= 0 || fixed < 0 || Number(slider.max) + fixed > total) return;
+    function update() {
+      var context = Number(slider.value);
+      var consumed = fixed + context;
+      output.textContent = String(context);
+      used.textContent = String(consumed);
+      remaining.textContent = String(total - consumed);
+      meter.value = consumed;
+      meter.textContent = consumed + ' of ' + total + ' tokens used';
+      slider.setAttribute('aria-valuetext', context + ' context tokens; ' + (total - consumed) + ' tokens remaining');
+    }
+    slider.addEventListener('input', update);
+    reset.addEventListener('click', function () { slider.value = slider.defaultValue; update(); });
+    update();
+    slider.disabled = false;
+    reset.disabled = false;
+  }
+
+  function labelText(input) {
+    return Array.from(input.labels || []).map(function (label) { return label.textContent.trim(); }).join(' ');
+  }
+
+  // Predict and reveal: choose, lock in, then reveal as a separate action, or reset.
+  function enhancePredict(root) {
+    var questions = Array.from(root.querySelectorAll('[data-predict-question]'));
+    var lock = root.querySelector('button[data-predict-lock]');
+    var reveal = root.querySelector('button[data-predict-reveal]');
+    var reset = root.querySelector('button[data-predict-reset]');
+    var status = root.querySelector('[data-predict-status]');
+    if (!questions.length || !lock || !reveal || !reset || !status) return;
+    var parts = questions.map(function (question) {
+      return {
+        radios: Array.from(question.querySelectorAll('input[type="radio"]')),
+        answer: question.querySelector('[data-predict-answer]'),
+        result: question.querySelector('[data-predict-result]'),
+      };
+    });
+    if (parts.some(function (part) {
+      return part.radios.length < 2 || !part.answer || !part.result ||
+        part.radios.filter(function (radio) { return radio.hasAttribute('data-correct'); }).length !== 1;
+    })) return;
+    var locked = false;
+    var revealed = false;
+    var noun = questions.length === 1 ? 'an answer' : 'an answer for every question';
+
+    function chosen(part) {
+      return part.radios.filter(function (radio) { return radio.checked; })[0] || null;
+    }
+    function render() {
+      var complete = parts.every(chosen);
+      parts.forEach(function (part) {
+        part.radios.forEach(function (radio) { radio.disabled = locked; });
+        part.answer.hidden = !revealed;
+        if (!revealed) part.result.textContent = '';
+        else {
+          var correct = part.radios.filter(function (radio) { return radio.hasAttribute('data-correct'); })[0];
+          part.result.textContent = chosen(part) === correct ? 'Correct.' : 'Not quite. The answer is ' + labelText(correct) + '.';
+        }
+      });
+      lock.disabled = locked || !complete;
+      reveal.disabled = !locked || revealed;
+      reset.disabled = false;
+      if (revealed) {
+        var score = parts.filter(function (part) { return chosen(part) && chosen(part).hasAttribute('data-correct'); }).length;
+        status.textContent = 'Revealed: ' + score + ' of ' + parts.length + ' correct.';
+      } else if (locked) status.textContent = 'Locked in. Reveal when everyone has locked in.';
+      else status.textContent = complete ? 'Ready to lock in.' : 'Choose ' + noun + ', then lock in.';
+    }
+
+    root.addEventListener('change', function (event) {
+      if (event.target instanceof HTMLInputElement && event.target.type === 'radio') render();
+    });
+    lock.addEventListener('click', function () {
+      if (!parts.every(chosen)) return;
+      var hadFocus = document.activeElement === lock;
+      locked = true;
+      render();
+      if (hadFocus) reveal.focus();
+    });
+    reveal.addEventListener('click', function () {
+      if (!locked) return;
+      var hadFocus = document.activeElement === reveal;
+      revealed = true;
+      render();
+      if (hadFocus) reset.focus();
+    });
+    reset.addEventListener('click', function () {
+      locked = false;
+      revealed = false;
+      parts.forEach(function (part) { part.radios.forEach(function (radio) { radio.checked = false; }); });
+      render();
+      parts[0].radios[0].focus();
+    });
+    render();
+  }
+
+  // Probability bars: authored labels and values, an SVG bar per row once enhanced.
+  function enhanceProbChart(chart) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    function renderRow(row) {
+      var label = row.querySelector('[data-prob-label]');
+      var value = row.querySelector('[data-prob-value]');
+      if (!label || !value) return;
+      var raw = row.getAttribute('data-value');
+      var number = raw === null || raw.trim() === '' ? NaN : Number(raw);
+      var valid = Number.isFinite(number) && number >= 0 && number <= 1;
+      var highlighted = row.hasAttribute('data-highlight');
+      var svg = row.querySelector('svg.prob-bar');
+      var flag = label.querySelector('[data-prob-flag]');
+      if (highlighted && !flag) {
+        flag = document.createElement('span');
+        flag.className = 'visually-hidden';
+        flag.setAttribute('data-prob-flag', '');
+        flag.textContent = ' (highlighted)';
+        label.appendChild(flag);
+      } else if (!highlighted && flag) flag.remove();
+      if (!valid) {
+        if (svg) svg.remove();
+        value.textContent = 'n/a';
+        return;
+      }
+      if (!svg) {
+        svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'prob-bar');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        ['track', 'bar'].forEach(function () {
+          var rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('height', '100%');
+          svg.appendChild(rect);
+        });
+        row.insertBefore(svg, value);
+      }
+      var rects = svg.querySelectorAll('rect');
+      rects[0].setAttribute('class', 'f-faint');
+      rects[0].setAttribute('width', '100%');
+      rects[1].setAttribute('class', highlighted ? 'f-accent' : 'f-muted');
+      rects[1].setAttribute('width', number * 100 + '%');
+      value.textContent = (number * 100).toFixed(1) + '%';
+    }
+    chart.querySelectorAll('[data-prob-row]').forEach(renderRow);
+    new MutationObserver(function (records) {
+      var rows = [];
+      records.forEach(function (record) {
+        if (record.target.matches('[data-prob-row]') && rows.indexOf(record.target) < 0) rows.push(record.target);
+      });
+      rows.forEach(renderRow);
+    }).observe(chart, { subtree: true, attributes: true, attributeFilter: ['data-value', 'data-highlight'] });
+  }
+
+  // Labelled slider whose readout comes from window.CursusFormulas[name](value, root).
+  function enhanceFormula(root) {
+    var input = root.querySelector('input[type="range"][data-formula-input]');
+    var output = root.querySelector('output[data-formula-output]');
+    var reset = root.querySelector('button[data-formula-reset]');
+    var formulas = window.CursusFormulas;
+    var formula = formulas && Object.prototype.hasOwnProperty.call(formulas, root.getAttribute('data-formula'))
+      ? formulas[root.getAttribute('data-formula')] : null;
+    if (!input || !output || !reset || typeof formula !== 'function') return;
+    function update() {
+      var text = String(formula(Number(input.value), root)).trim();
+      output.textContent = text;
+      input.setAttribute('aria-valuetext', text);
+    }
+    input.addEventListener('input', update);
+    reset.addEventListener('click', function () { input.value = input.defaultValue; update(); });
+    update();
+    input.disabled = false;
+    reset.disabled = false;
+  }
+
+  // Step-through controller; arrow keys act only on the focused stage itself.
+  function enhanceStepper(root) {
+    var stage = root.querySelector('[data-step-stage]');
+    var controls = root.querySelector('[data-step-controls]');
+    if (!stage || !controls) return;
+    var steps = Array.from(stage.querySelectorAll('[data-step]'));
+    var previous = controls.querySelector('button[data-step-prev]');
+    var next = controls.querySelector('button[data-step-next]');
+    var reset = controls.querySelector('button[data-step-reset]');
+    var status = controls.querySelector('[data-step-status]');
+    if (!steps.length || !previous || !next || !reset || !status) return;
+    var current = 0;
+
+    function render() {
+      var focused = document.activeElement;
+      steps.forEach(function (step, index) { step.hidden = index !== current; });
+      previous.disabled = current === 0;
+      next.disabled = current === steps.length - 1;
+      status.textContent = 'Step ' + (current + 1) + ' of ' + steps.length;
+      root.setAttribute('data-step-current', String(current));
+      if ((focused === previous && previous.disabled) || (focused === next && next.disabled) ||
+          steps.some(function (step) { return step.hidden && step.contains(focused); })) stage.focus();
+    }
+    function go(index) {
+      index = Math.max(0, Math.min(steps.length - 1, index));
+      if (index === current) return;
+      current = index;
+      render();
+      root.dispatchEvent(new CustomEvent('cursus:step', { bubbles: true, detail: { index: current } }));
+    }
+
+    previous.addEventListener('click', function () { go(current - 1); });
+    next.addEventListener('click', function () { go(current + 1); });
+    reset.addEventListener('click', function () { go(0); });
+    stage.addEventListener('keydown', function (event) {
+      if (event.target !== stage || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var index;
+      if (event.key === 'ArrowLeft') index = current - 1;
+      else if (event.key === 'ArrowRight') index = current + 1;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = steps.length - 1;
+      else return;
+      event.preventDefault();
+      go(index);
+    });
+    controls.hidden = false;
+    render();
+  }
+
+  function init() {
+    enhanceDisclosurePrint();
+    document.querySelectorAll('[data-deck]').forEach(enhanceDeck);
+    document.querySelectorAll('[data-lab]').forEach(enhanceLab);
+    document.querySelectorAll('[data-predict]').forEach(enhancePredict);
+    document.querySelectorAll('[data-prob-chart]').forEach(enhanceProbChart);
+    document.querySelectorAll('[data-formula]').forEach(enhanceFormula);
+    document.querySelectorAll('[data-stepper]').forEach(enhanceStepper);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+  <!-- shared-script:end -->
+  <script>/* Page-specific: copy each launch command and prompt from the notes. */
+(function () {
+  'use strict';
+  Array.from(document.querySelectorAll('[data-copy]')).forEach(function (button) {
+    var source = document.getElementById(button.getAttribute('data-copy'));
+    var status = button.parentNode.querySelector('[data-copy-status]');
+    var slide = button.closest('[data-slide]');
+    if (!source || !status) return;
+    // Where the browser refuses the clipboard, select the text so Ctrl+C copies it.
+    function select() {
+      var range = document.createRange();
+      range.selectNodeContents(source);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Selected: press Ctrl+C to copy';
+    }
+    function copied() {
+      button.textContent = 'Copied';
+      status.textContent = 'Copied ' + (button.getAttribute('data-copy-what') || 'the text');
+    }
+    button.addEventListener('click', function (event) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(source.textContent).then(copied, select);
+      else select();
+      // After a pointer press, focus goes back to the slide so a clicker or the arrow keys still turn slides.
+      if (event.detail > 0 && slide) slide.focus({ preventScroll: true });
+    });
+    button.hidden = false;
+  });
+})();
+</script>
+  <script>/* Page-specific: a diagram region is a tab stop only while it scrolls. Clicking a diagram that does not
+   scroll then leaves focus on its slide, so the clicker and the arrow keys still turn slides. */
+(function () {
+  'use strict';
+  function sync(region) {
+    var scrolls = region.scrollWidth > region.clientWidth + 1 || region.scrollHeight > region.clientHeight + 1;
+    if (scrolls) region.setAttribute('tabindex', '0');
+    else region.removeAttribute('tabindex');
+  }
+  function init() {
+    var regions = Array.from(document.querySelectorAll('[data-slide] [role="region"][tabindex="0"]'));
+    if (!('ResizeObserver' in window)) return regions.forEach(sync);
+    // A size change covers first layout, resizing, rotation and a hidden slide being shown.
+    var observer = new ResizeObserver(function (entries) { entries.forEach(function (entry) { sync(entry.target); }); });
+    regions.forEach(function (region) { observer.observe(region); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

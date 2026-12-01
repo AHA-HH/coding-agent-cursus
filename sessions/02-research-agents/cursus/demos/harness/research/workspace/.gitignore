@@ -1,0 +1,6 @@
+# Everything the agent writes here stays out of git: only the question and the sources are tracked.
+*
+!.gitignore
+!question.md
+!sources/
+!sources/**
