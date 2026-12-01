@@ -241,15 +241,13 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
 .chips li { margin: 0; padding: .3rem .7rem; border: 1.5px solid var(--accent); background: var(--accent-soft); font-weight: 600; }
 .chips.muted-chips li { border-color: var(--muted); background: var(--paper); }
 .frozen { margin: 0; padding: .45rem .8rem; border: 1.5px dashed var(--muted); color: var(--secondary); font: 600 1rem/1.4 var(--mono); }
-/* The launch command, one group of flags per row, each with what it does. */
+/* Code beside what it does, one row each. */
 .cmd { margin: 0; }
 .cmd figcaption { color: var(--secondary); margin-bottom: .5rem; }
 .cmd-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .25rem 1.5rem; align-items: baseline; padding: .4rem .75rem; border-left: 4px solid var(--rule); }
 .cmd-row + .cmd-row { margin-top: .3rem; }
 .cmd-row > code { font-size: .95rem; overflow-wrap: anywhere; }
 .cmd-row > span { color: var(--secondary); font-size: 1.05rem; }
-.cmd-row.off { border-left-color: var(--red); }
-.cmd-row.off > span { color: var(--red); }
 .cmd-row.ours { border-left-color: var(--accent); background: var(--accent-soft); }
 .cmd-row.ours > span { color: var(--ink); font-weight: 650; }
 @media (max-width: 799px) { .cmd-row { grid-template-columns: minmax(0, 1fr); } }
@@ -268,6 +266,8 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
 .cond .bad dt { color: var(--red); }
 .cond .good { border-top-color: var(--accent); }
 .cond .good dt { color: var(--accent); }
+.cond .off { border-top-style: dashed; border-top-color: var(--muted); }
+.cond .off dd { color: var(--secondary); }
 @media (max-width: 799px) { .cond, .cond.two { grid-template-columns: minmax(0, 1fr); } }
 .do { margin: .25rem 0 0; color: var(--secondary); font-size: 1rem; }
 .do b { color: var(--ink); }
@@ -468,19 +468,20 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
 
       <section id="pi" data-slide tabindex="-1" aria-labelledby="pi-title">
         <p class="eyebrow">The build · Pi</p>
-        <h2 id="pi-title">Pi runs the loop. We start from an empty extension.</h2>
-        <figure class="cmd">
-          <figcaption>What <code>npm run pi</code> starts, main flags</figcaption>
-          <div class="cmd-row"><code>cd workspace &amp;&amp; pi</code><span>Pi runs the loop, in <code>workspace/</code></span></div>
-          <div class="cmd-row off"><code>--no-builtin-tools --no-context-files --no-extensions …</code><span>off: Pi’s own tools, AGENTS.md, add-ons</span></div>
-          <div class="cmd-row"><code>-e ../backend.ts --model rhi/coursework --system-prompt "You are a research assistant. Be concise."</code><span>the course’s open-weight model; a one-line system prompt</span></div>
-          <div class="cmd-row ours"><code>-e ../scratch.ts</code><span>our parts: empty, for now</span></div>
-        </figure>
+        <h2 id="pi-title">Pi is a coding agent, like Claude Code or Codex, built to be extended.</h2>
+        <p class="lede">Open source, it runs in the terminal and works with most model providers. It is minimal on purpose: no sub-agents, no plan mode. Anything more is an extension, a TypeScript file that Pi loads.</p>
+        <dl class="cond">
+          <div><dt>Pi gives us</dt><dd>the loop: call the model, run the tool it asks for, call it again</dd></div>
+          <div class="off"><dt>We switch off</dt><dd>its own tools, AGENTS.md, skills, MCP servers</dd></div>
+          <div class="good"><dt>We write</dt><dd>one extension, <code>scratch.ts</code>: our tools and hooks, empty for now</dd></div>
+        </dl>
+        <p class="cite">Source: M. Zechner and contributors, <a href="https://pi.dev"><cite>Pi</cite></a>, MIT license; code at <a href="https://github.com/earendil-works/pi">github.com/earendil-works/pi</a>.</p>
         <details class="speaker-notes">
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
-            <p><strong>Talk track:</strong> Pi is an open-source coding agent built to be extended; out of the box it is a harness like Claude Code or Codex. We keep its loop, its terminal and its model call, and switch off the rest: its read, bash, edit and write tools, AGENTS.md, extensions, skills, MCP servers. Any model works, since Pi talks to most providers. Ours is the course’s own: Qwen3.8 27B, an open-weight model, on one GPU booked for this class. <code>backend.ts</code> connects Pi to it and is not part of the build. The parts we build are the same for Claude.</p>
-            <p>Our parts go in <code>scratch.ts</code>, a Pi extension: for now, the imports and an empty function. After each edit, <code>/reload</code> loads the new version and keeps the conversation. From Step 2 on, <code>/step</code> and the step’s name make the edit for you: the code appears in the editor, Pi reloads, and you walk through the block there.</p>
+            <p><strong>Talk track:</strong> Pi is an open-source coding agent for the terminal, the same kind of harness as Claude Code or Codex: you type a request, it calls a model, runs the tools the model asks for, and calls the model again until it just answers. Its author, Mario Zechner, keeps it small on purpose: no sub-agents, no plan mode. Anything more is an extension, a TypeScript file that Pi loads at start, which can give the model tools, run code before each model call and add slash commands. That is why we use it: the loop is already written, and each part we add today is a few lines in one file. Sub-agents included: we write them in Step 4.</p>
+            <p>Point at the three columns. We keep its loop, its terminal and its model call. We switch off the rest: its read, bash, edit and write tools, AGENTS.md, other extensions, skills, MCP servers, so the model starts with nothing. Any model works, since Pi talks to most providers. Ours is the course’s own: Qwen3.8 27B, an open-weight model, on one GPU booked for this class. <code>backend.ts</code> connects Pi to it and is not part of the build. The parts we build are the same for Claude.</p>
+            <p><code>npm run pi</code> starts Pi in <code>workspace/</code> with those switches, the course model and a one-line system prompt, “You are a research assistant. Be concise.” Our parts go in <code>scratch.ts</code>, a Pi extension: for now, the imports and an empty function. After each edit, <code>/reload</code> loads the new version and keeps the conversation. From Step 2 on, <code>/step</code> and the step’s name make the edit for you: the code appears in the editor, Pi reloads, and you walk through the block there.</p>
             <p><strong>Do:</strong> at the repository root, once <code>rhi wait coursework</code> has returned. Editor with <code>scratch.ts</code> on the left, Pi on the right.</p>
             <div class="notes-prompt">
               <p>Start Pi on the scratch file: <button type="button" data-copy="pi-launch" data-copy-what="the launch command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
