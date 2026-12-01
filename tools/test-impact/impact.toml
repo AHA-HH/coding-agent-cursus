@@ -194,7 +194,8 @@ tokenizer = ["sessions/01-fundamentals/cursus/labs/tokenizer.html", "sessions/01
 verifier-gaming = ["sessions/01-fundamentals/cursus/labs/verifier-gaming.html"]
 world-model = ["sessions/01-fundamentals/cursus/labs/world-model.html"]
 # Session 2's live build: the deck's notes, the runbook, and the harness the suite runs in Pi.
-harness = ["sessions/02-research-agents/cursus/01-harness.html", "sessions/02-research-agents/cursus/demos/harness/**",
+harness = ["sessions/02-research-agents/cursus/01-harness.html", "sessions/02-research-agents/cursus/demos/harness/live-build/**",
+           "sessions/02-research-agents/cursus/demos/harness/package*.json", "sessions/02-research-agents/cursus/demos/harness/backend.ts",
            "sessions/02-research-agents/tests/lessons/scripted-model.ts"]
 # Session 2's research harness: the deck's notes, the starter and its sources, and the folder's scripts and model.
 research = ["sessions/02-research-agents/cursus/02-research-harness.html", "sessions/02-research-agents/cursus/demos/harness/research/**",

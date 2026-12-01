@@ -55,6 +55,18 @@ jobs:
           cache-dependency-path: setup/package-lock.json
       - name: Reproduce the documented Linux setup
         run: node setup/html-pages.mjs --with-system-deps
+      # Session 02's research harness runs its shell in pi-sandbox, which needs bubblewrap, socat and
+      # ripgrep, and user namespaces with capabilities: the same steps as setup/README.md, Session 02.
+      # Ubuntu 24.04 and later strip those capabilities; 25.04 and later also strip them from every
+      # program bubblewrap starts (the bwrap-userns-restrict profile).
+      - name: Sandbox for Session 02's research harness
+        if: (inputs.suites || 'all') == 'all' || contains(inputs.suites, 'research.test.mjs')
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap socat ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          if [ -e /etc/apparmor.d/bwrap-userns-restrict ]; then sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict; fi
       - name: Node suites
         env:
           SUITES: ${{ inputs.suites || 'all' }}

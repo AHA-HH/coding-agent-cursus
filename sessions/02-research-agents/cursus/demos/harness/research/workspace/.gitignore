@@ -1,6 +1,9 @@
-# Everything the agent writes here stays out of git: only the question and the sources are tracked.
+# Everything the agent writes here stays out of git: only the question, the sources and the shell's
+# sandbox rules are tracked.
 *
 !.gitignore
 !question.md
 !sources/
 !sources/**
+!.pi/
+!.pi/sandbox.json

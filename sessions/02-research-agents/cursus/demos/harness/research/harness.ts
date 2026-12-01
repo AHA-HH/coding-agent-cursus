@@ -5,11 +5,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import type { Run } from "./contracts.ts";
 
 const CITE = "Answer from the files in sources/ only. After each claim, cite the line that supports it as [source Lline]: the file name without .md, then the line number, as in [swe-agent L5], or [swe-agent L5-L7] for several lines.";
+const SANDBOXED = `[ "$SANDBOX_RUNTIME" = 1 ] || { echo "Not run: the shell's sandbox is off. Install what it needs, as the Session 02 setup shows." >&2; exit 1; }`;
 const clip = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 const textOf = (content: unknown) =>
   Array.isArray(content) ? content.filter((part) => part.type === "text").map((part) => part.text).join("\n") : String(content ?? "");
@@ -32,6 +33,8 @@ export default async function (pi: ExtensionAPI) {
   };
 
   // The four tools every part starts from: read and write files, run a shell command, start a sub-agent.
+  // The shell is `bash`, from the pi-sandbox package, which `npm run research` loads before this file:
+  // each command runs in an OS sandbox, within the rules of workspace/.pi/sandbox.json.
   pi.registerTool({
     name: "read_file",
     label: "Read file",
@@ -51,15 +54,10 @@ export default async function (pi: ExtensionAPI) {
       return { content: [{ type: "text", text: `Wrote ${path}` }], details: undefined };
     },
   });
-  pi.registerTool({
-    name: "shell",
-    label: "Shell",
-    description: "Run a bash command and return its output.",
-    parameters: Type.Object({ command: Type.String() }),
-    async execute(_id, { command }, signal) {
-      const run = await pi.exec("bash", ["-c", command], { signal });
-      return { content: [{ type: "text", text: `exit code ${run.code}\n${run.stdout}${run.stderr}` }], details: undefined };
-    },
+  // When its sandbox cannot start, if bubblewrap is missing say, pi-sandbox runs commands without it.
+  // Inside the sandbox SANDBOX_RUNTIME is 1: each command checks it first, and stops outside one.
+  pi.on("tool_call", async (event) => {
+    if (isToolCallEventType("bash", event)) event.input.command = `${SANDBOXED}\n${event.input.command}`;
   });
   pi.registerTool({
     name: "subagent",

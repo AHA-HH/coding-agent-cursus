@@ -6,13 +6,14 @@
     "node": ">=24.15.0"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.5.2"
+    "@earendil-works/pi-coding-agent": "1.5.2",
+    "pi-sandbox": "0.9.0"
   },
   "scripts": {
     "pi": "npm run --silent harness -- -e ../scratch.ts -e ../presenter.ts",
     "solution": "npm run --silent harness -- -e ../solution.ts",
-    "harness": "cd workspace && pi --offline --no-session --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-prompt-templates --no-context-files -e ../backend.ts --model rhi/coursework --thinking low --system-prompt \"You are a research assistant. Be concise.\"",
-    "research": "cd research/workspace && pi --offline --no-session --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-prompt-templates --no-context-files -e ../../backend.ts --model rhi/coursework --thinking low --system-prompt \"You are a research assistant.\" -e ../harness.ts",
+    "harness": "cd live-build/workspace && pi --offline --no-session --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-prompt-templates --no-context-files -e ../../backend.ts --model rhi/coursework --thinking low --system-prompt \"You are a research assistant. Be concise.\"",
+    "research": "cd research/workspace && pi --offline --no-session --approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-prompt-templates --no-context-files -e ../../backend.ts --model rhi/coursework --thinking low --system-prompt \"You are a research assistant.\" -e ../../node_modules/pi-sandbox -e ../harness.ts",
     "research:run": "npm run --silent research -- --print < research/workspace/question.md"
   }
 }

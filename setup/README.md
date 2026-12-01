@@ -34,6 +34,43 @@ cd cursus/demos/harness
 mise exec -- npm run --silent pi -- --version
 ```
 
+### The research harness's sandbox
+
+Part 2's research harness takes its shell from [pi-sandbox](https://github.com/carderne/pi-sandbox)
+**0.9.0**, which the same `npm ci` installs. Each command runs in an OS sandbox, built from programs
+of the operating system: bubblewrap, socat and ripgrep on Linux, ripgrep on macOS, whose Seatbelt
+sandbox is built in. On Windows, use WSL. Install them once, with your package manager:
+
+```sh
+sudo apt install bubblewrap socat ripgrep   # Debian, Ubuntu, WSL
+sudo dnf install bubblewrap socat ripgrep   # Fedora
+sudo pacman -S bubblewrap socat ripgrep     # Arch
+brew install ripgrep                        # macOS
+```
+
+Then, from `cursus/demos/harness`, run one command in the sandbox, on the course's scripted model:
+
+```sh
+mise exec -- npm run --silent research -- -e ../../../../../tests/lessons/scripted-model.ts --model scripted/model --print 'CALL bash {"command":"echo sandboxed"}'
+```
+
+It prints `RESULT sandboxed`. `RESULT Not run: the shell's sandbox is off` means the sandbox did not
+start, and the harness ran nothing. In Pi's interactive view, the reason is in the first notice.
+
+On Ubuntu 24.04 and later, AppArmor strips the capabilities of the user namespaces the sandbox
+creates; 25.04 and later also strip them from every program bubblewrap starts. WSL has no AppArmor
+and needs nothing. As the sandbox runtime's README advises, lift both restrictions until the next
+reboot, then run the check again:
+
+```sh
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+if [ -e /etc/apparmor.d/bwrap-userns-restrict ]; then sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict; fi
+```
+
+The sandbox's rules are in `research/workspace/.pi/sandbox.json`: the shell reads and writes that
+folder only, and reaches no network. The Session 02 tests run the shell in the sandbox too, so they
+need these programs.
+
 The live build runs on the course's inference endpoint,
 [research-harness-inference](https://github.com/GuilhemBusset/research-harness-inference). Its
 `coursework` pool serves an open-weight model during the sessions the instructor books. Install

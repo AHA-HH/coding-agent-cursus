@@ -54,8 +54,8 @@ function environment(env = {}) {
 }
 
 // One Pi run in print mode, in the copy's workspace, on the scripted model. Each prompt is one user turn.
-function pi(dir, prompts, env = {}) {
-  const args = [cli, ...flags(dir), '-e', scripted, '--model', 'scripted/model', '--print', ...prompts];
+function pi(dir, prompts, env = {}, extra = []) {
+  const args = [cli, ...flags(dir), ...extra, '-e', scripted, '--model', 'scripted/model', '--print', ...prompts];
   const { status: code, stdout, stderr } = spawnSync(process.execPath, args, { cwd: path.join(dir, 'workspace'), env: environment(env), stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
   return { code, stdout, stderr, last: stdout.trim().split('\n').at(-1) };
 }
@@ -83,7 +83,7 @@ test('as shipped, the harness is four tools, the citation line and a trace of ev
   const run = pi(dir, [call, 'ECHO']);
   assert.equal(run.code, 0, run.stderr);
   const seen = JSON.parse(run.last);
-  assert.deepEqual(seen.tools, ['read_file', 'write_file', 'shell', 'subagent']);
+  assert.deepEqual(seen.tools, ['bash', 'read_file', 'write_file', 'subagent']);
   assert.match(seen.system, /cite the line that supports it as \[source Lline\]/);
 
   const [only] = runs(dir);
@@ -99,6 +99,47 @@ test('as shipped, the harness is four tools, the citation line and a trace of ev
   assert.match(tool.details.result, /^# SWE-agent/);
   assert.equal(end.stop, 'stop');
   assert.equal(only.brief, run.last, 'no part publishes, so the brief is the last reply');
+});
+
+// The result of one `bash` call in a copy, as its trace records it.
+function shell(dir, command, extra = []) {
+  const run = pi(dir, [`CALL bash ${JSON.stringify({ command })}`], {}, extra);
+  assert.equal(run.code, 0, run.stderr);
+  return runs(dir).at(-1).events.find(event => event.action === 'bash');
+}
+
+test('without its sandbox, the shell runs no command', () => {
+  const dir = copy();
+  const event = shell(dir, 'echo ran > ran.txt', ['--no-sandbox']);
+  assert.equal(event.check, 'error');
+  assert.match(event.details.result, /^Not run: the shell's sandbox is off\./);
+  assert.equal(JSON.parse(event.details.args).command, 'echo ran > ran.txt', 'the trace keeps the model’s command');
+  assert.ok(!existsSync(path.join(dir, 'workspace/ran.txt')));
+});
+
+test('in its sandbox, the shell reads and writes the workspace only, offline', () => {
+  const dir = copy();
+  const probe = shell(dir, 'echo $SANDBOX_RUNTIME');
+  assert.equal(probe.check, 'ok', `The sandbox does not start here. Install bubblewrap, socat and ripgrep, as setup/README.md shows for Session 02.\n${probe.details.result}`);
+
+  const policy = readFileSync(path.join(dir, 'workspace/.pi/sandbox.json'), 'utf8');
+  const event = shell(dir, [
+    'head -1 sources/swe-agent.md',
+    'echo kept > note.txt',
+    'echo lost > ../outside.txt',
+    'echo {} > .pi/sandbox.json || echo policy kept',
+    `test -r '${here}/research.test.mjs' && echo repository seen || echo repository hidden`,
+    '(echo > /dev/tcp/1.1.1.1/53) 2>/dev/null && echo online || echo offline',
+  ].join('\n'));
+  assert.equal(event.check, 'ok', event.details.result);
+  const lines = event.details.result.split('\n');
+  assert.equal(lines[0], '# SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering');
+  // This repository is hidden when it sits in a home folder, as a clone usually does.
+  const hidden = /^\/(home|Users)\//.test(here) ? ['repository hidden'] : [];
+  for (const line of ['policy kept', ...hidden, 'offline']) assert.ok(lines.includes(line), event.details.result);
+  assert.equal(readFileSync(path.join(dir, 'workspace/note.txt'), 'utf8'), 'kept\n');
+  assert.ok(!existsSync(path.join(dir, 'outside.txt')));
+  assert.equal(readFileSync(path.join(dir, 'workspace/.pi/sandbox.json'), 'utf8'), policy);
 });
 
 test('PARTS loads only the parts it names, and the version follows', () => {

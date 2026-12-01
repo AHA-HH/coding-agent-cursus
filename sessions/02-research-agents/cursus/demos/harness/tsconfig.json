@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["*.ts", "research/**/*.ts"]
+  "include": ["*.ts", "live-build/**/*.ts", "research/**/*.ts"]
 }

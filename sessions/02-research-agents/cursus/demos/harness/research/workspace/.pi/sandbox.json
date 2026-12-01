@@ -1,0 +1,17 @@
+// What the model's shell, the `bash` tool of pi-sandbox, may reach. Pi starts in this folder, so `.`
+// is workspace/. pi-sandbox reads this file because `npm run research` passes --approve, and merges
+// it with ~/.pi/agent/sandbox.json if you have one.
+{
+  "network": {
+    // No domain: a command reaches no network.
+    "allowedDomains": []
+  },
+  "filesystem": {
+    // Home folders stay hidden, except this folder.
+    "denyRead": ["/home", "/Users"],
+    "allowRead": ["."],
+    // A command writes in this folder only, and cannot change this file.
+    "allowWrite": ["."],
+    "denyWrite": [".pi"]
+  }
+}

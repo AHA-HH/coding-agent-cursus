@@ -318,7 +318,7 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
         <details class="speaker-notes">
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
-            <p><strong>Talk track:</strong> the starter is a small agent harness in Pi. The model can read and write files, run a shell command and start a sub-agent, and every run is logged. Asked a research question, it answers, but its citations are guesses and nothing checks them. Each team adds one part so that every claim in the brief can be checked.</p>
+            <p><strong>Talk track:</strong> the starter is a small agent harness in Pi. The model can read and write files, run a shell command and start a sub-agent, and every run is logged. The shell is not written in the harness: it is <code>bash</code> from <code>pi-sandbox</code>, a package from Pi’s gallery, and each command runs in an OS sandbox that sees only the workspace and no network. Asked a research question, it answers, but its citations are guesses and nothing checks them. Each team adds one part so that every claim in the brief can be checked.</p>
             <p>The question is about the subject of today. Its sources are four arXiv abstracts, one sentence per line, so <code>[swe-agent L5]</code> names one sentence. A class can bring its own question instead.</p>
             <div class="notes-prompt">
               <p><strong>Do:</strong> run the harness as shipped once, and keep the run for the end. <button type="button" data-copy="run-base" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
@@ -438,7 +438,7 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
         <details class="speaker-notes">
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
-            <p><strong>Do:</strong> form the teams. Each team picks a part; two teams can take the same one. Each works on its own laptop and edits only its part’s file and its own <code>evals/</code> folder. The top of each file says what to decide, build and show. Spend the first fifteen minutes on the failure and the eval. The class shares one model: check wiring with the scripted model, and keep real runs for real checks.</p>
+            <p><strong>Do:</strong> form the teams. Each team picks a part; two teams can take the same one. Each works on its own laptop and edits only its part’s file and its own <code>evals/</code> folder. The top of each file says what to decide, build and show. The shell’s sandbox needs bubblewrap, socat and ripgrep on Linux and WSL, and ripgrep on macOS, as the setup shows; without them the shell runs no command. Spend the first fifteen minutes on the failure and the eval. The class shares one model: check wiring with the scripted model, and keep real runs for real checks.</p>
             <p><strong>Report-back:</strong> three minutes a team. Each posts its file and its <code>evals/</code> folder in the course chat. Copy them into <code>research/</code>, run the harness with every part, and compare with the run from slide 1.</p>
             <div class="notes-prompt">
               <p>Run the harness with every part: <button type="button" data-copy="run-all" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>

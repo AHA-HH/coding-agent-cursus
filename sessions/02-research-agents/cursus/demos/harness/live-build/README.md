@@ -1,6 +1,6 @@
 # Live build: an agent harness in Pi
 
-The runbook for the [harness deck](../../01-harness.html). Pi runs the loop. You add the harness
+The runbook for the [harness deck](../../../01-harness.html). Pi runs the loop. You add the harness
 parts one at a time to `scratch.ts`, reload Pi, and send the same request again.
 
 | File | What it is |
@@ -9,12 +9,12 @@ parts one at a time to `scratch.ts`, reload Pi, and send the same request again.
 | `solution.ts` | The finished harness, one block per step. |
 | `presenter.ts` | Your `/step` command: puts a step's code in `scratch.ts` and reloads Pi. Not a harness part. |
 | `workspace/` | Where Pi starts. Tool paths resolve from here. |
-| `backend.ts` | The model: the course endpoint's `coursework` pool, as the provider `rhi`. Not edited live. |
-| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts` and `presenter.ts`; `npm run solution` loads `solution.ts`. Both run on `rhi/coursework`. |
+| `../backend.ts` | The model: the course endpoint's `coursework` pool, as the provider `rhi`. Not edited live. |
+| `../package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts` and `presenter.ts`; `npm run solution` loads `solution.ts`. Both run on `rhi/coursework`. |
 
 ## Before class
 
-Install Pi and `rhi`, and log in, with the [Session 02 setup](../../../../../setup/README.md#session-02-inside-an-agent-harness).
+Install Pi and `rhi`, and log in, with the [Session 02 setup](../../../../../../setup/README.md#session-02-inside-an-agent-harness).
 Book a session of the `coursework` pool hours before class (the endpoint's sessions runbook), then
 wait until it serves:
 
@@ -27,7 +27,7 @@ class, open that file instead. Then reset, from the repository root. `git clean 
 the files the agent wrote: `workspace/.gitignore` ignores everything but the README.
 
 ```sh
-git restore sessions/02-research-agents/cursus/demos/harness/scratch.ts && git clean -fdX sessions/02-research-agents/cursus/demos/harness/workspace
+git restore sessions/02-research-agents/cursus/demos/harness/live-build/scratch.ts && git clean -fdX sessions/02-research-agents/cursus/demos/harness/live-build/workspace
 ```
 
 ## Start
@@ -262,6 +262,6 @@ Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
   cd sessions/02-research-agents/cursus/demos/harness && mise exec -- npm run --silent solution
   ```
 
-`../../../tests/lessons/harness.test.mjs` runs `solution.ts` and the two Step 3 blocks above in Pi
+`../../../../tests/lessons/harness.test.mjs` runs `solution.ts` and the two Step 3 blocks above in Pi
 with a scripted model, without an API key. It checks that `/step`, in this runbook's order, builds
 `solution.ts` from `scratch.ts`, and that the deck's commands match this runbook.

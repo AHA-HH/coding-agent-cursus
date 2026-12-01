@@ -29,14 +29,24 @@ cd sessions/02-research-agents/cursus/demos/harness && PARTS=none mise exec -- n
 If a part fails to load, Pi names it and the error, and runs without it. Fix it, then type `/reload`.
 If the course endpoint is down, add `-- --model openai-codex/gpt-6-luna` to any command, after
 signing in once as the [setup](../../../../../../setup/README.md#session-02-inside-an-agent-harness)
-shows. On Windows, run it in WSL: the shell tool needs bash.
+shows. On Windows, run it in WSL: the shell's sandbox runs on Linux and macOS.
 
 ## The harness as shipped
 
-The model has four tools: `read_file`, `write_file`, `shell` and `subagent`, which starts a fresh
+The model has four tools: `read_file`, `write_file`, `bash` and `subagent`, which starts a fresh
 agent on one task. It answers from the files in `workspace/sources/` and cites a file and a line:
 `[swe-agent L5]`. Every run is traced. Nothing more: `read_file` shows no line numbers, the
 conversation is never cut, there is no budget, and nothing checks a citation.
+
+The shell, `bash`, is not written in `harness.ts`. It comes from
+[pi-sandbox](https://github.com/carderne/pi-sandbox), a package from
+[Pi's gallery](https://pi.dev/packages) pinned in `../package.json`. Each command runs in an OS
+sandbox, bubblewrap on Linux and Seatbelt on macOS, with the rules of `workspace/.pi/sandbox.json`:
+it reads and writes in `workspace/` only, and reaches no network. A command that tries more fails,
+and the model reads why. When a command names a website, Pi asks you whether to allow it;
+`research:run` cannot ask, so the answer is no. If the sandbox cannot start, because bubblewrap,
+socat or ripgrep is missing, the harness runs no command and says so: install them as the setup
+shows.
 
 A part adds tools, event handlers, or both:
 
@@ -48,10 +58,10 @@ Pi's documentation for both is `node_modules/@earendil-works/pi-coding-agent/doc
 
 | File | What it is |
 | --- | --- |
-| `harness.ts` | The four tools, the line on how to cite, the trace, and the loading of the parts. |
+| `harness.ts` | Three of the tools, the check that `bash` runs in its sandbox, the line on how to cite, the trace, and the loading of the parts. |
 | `parts/` | The four parts: one file each, empty as shipped, with its brief at the top. |
 | `contracts.ts` | What passes between the parts: a passage, a note, a draft claim, a verdict, a trace event, the run. |
-| `workspace/` | The question, and in `sources/` four arXiv abstracts, one sentence per line. |
+| `workspace/` | The question, in `sources/` four arXiv abstracts, one sentence per line, and in `.pi/sandbox.json` what the shell may reach. |
 
 ## The four parts
 

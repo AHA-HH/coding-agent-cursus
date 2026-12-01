@@ -14,10 +14,11 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const session = path.resolve(here, '../..');
 const demo = path.join(session, 'cursus/demos/harness');
+const build = path.join(demo, 'live-build');
 const cli = path.join(demo, 'node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js');
 const scripted = path.join(here, 'scripted-model.ts');
-const solution = readFileSync(path.join(demo, 'solution.ts'), 'utf8');
-const runbook = readFileSync(path.join(demo, 'README.md'), 'utf8');
+const solution = readFileSync(path.join(build, 'solution.ts'), 'utf8');
+const runbook = readFileSync(path.join(build, 'README.md'), 'utf8');
 const temporary = [];
 
 before(() => {
@@ -34,17 +35,17 @@ function tempDir() {
 
 function workspace() {
   const dir = tempDir();
-  cpSync(path.join(demo, 'workspace/README.md'), path.join(dir, 'README.md'));
+  cpSync(path.join(build, 'workspace/README.md'), path.join(dir, 'README.md'));
   return dir;
 }
 
 // The flags `npm run pi` passes to Pi, read from package.json, with its relative paths made absolute.
 function flags() {
   const script = JSON.parse(readFileSync(path.join(demo, 'package.json'), 'utf8')).scripts.harness;
-  assert.match(script, /^cd workspace && pi /);
-  return [...script.slice('cd workspace && pi '.length).matchAll(/"([^"]*)"|(\S+)/g)]
+  assert.match(script, /^cd live-build\/workspace && pi /);
+  return [...script.slice('cd live-build/workspace && pi '.length).matchAll(/"([^"]*)"|(\S+)/g)]
     .map(m => m[1] ?? m[2])
-    .map(flag => flag.startsWith('../') ? path.resolve(demo, 'workspace', flag) : flag);
+    .map(flag => flag.startsWith('../') ? path.resolve(build, 'workspace', flag) : flag);
 }
 
 // The fenced code blocks of `text` in `language` (a regex alternation), without their indent.
@@ -157,7 +158,7 @@ test('backend.ts sends the build to the address `rhi login` stored, with the key
     const bin = tempDir();
     writeFileSync(path.join(bin, 'rhi'), '#!/bin/sh\n[ "$1" = token ] && echo rhi_test_key\n', { mode: 0o755 });
 
-    const run = await pi(workspace(), path.join(demo, 'scratch.ts'), {
+    const run = await pi(workspace(), path.join(build, 'scratch.ts'), {
       prompts: ['ping'], model: [], env: { XDG_CONFIG_HOME: config, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
     });
     assert.equal(run.code, 0, run.stderr);
@@ -173,8 +174,8 @@ test('backend.ts sends the build to the address `rhi login` stored, with the key
 
 test('scratch.ts starts as the model alone, with every import the steps use', async () => {
   const imports = text => text.split('\n').filter(line => line.startsWith('import '));
-  assert.deepEqual(imports(readFileSync(path.join(demo, 'scratch.ts'), 'utf8')), imports(solution));
-  const seen = await echo(workspace(), path.join(demo, 'scratch.ts'));
+  assert.deepEqual(imports(readFileSync(path.join(build, 'scratch.ts'), 'utf8')), imports(solution));
+  const seen = await echo(workspace(), path.join(build, 'scratch.ts'));
   assert.deepEqual(seen.tools, []);
   assert.match(seen.system, /^You are a research assistant\. Be concise\./);
   assert.deepEqual(seen.messages, [['user', 'ECHO']]);
@@ -182,7 +183,7 @@ test('scratch.ts starts as the model alone, with every import the steps use', as
 
 test('Step 1: read_file and write_file work in the folder Pi runs in', async () => {
   const dir = workspace();
-  const run = await pi(dir, path.join(demo, 'solution.ts'), {
+  const run = await pi(dir, path.join(build, 'solution.ts'), {
     prompts: ['CALL write_file {"path":"notes.md","content":"hello"}', 'CALL read_file {"path":"README.md"}'],
   });
   assert.equal(run.code, 0, run.stderr);
@@ -192,7 +193,7 @@ test('Step 1: read_file and write_file work in the folder Pi runs in', async () 
 
 test('Step 2: shell runs a command there and returns its output', async () => {
   const dir = workspace();
-  const run = await pi(dir, path.join(demo, 'solution.ts'), { prompts: ['CALL shell {"command":"pwd; echo $((6*7))"}'] });
+  const run = await pi(dir, path.join(build, 'solution.ts'), { prompts: ['CALL shell {"command":"pwd; echo $((6*7))"}'] });
   assert.equal(run.code, 0, run.stderr);
   assert.ok(run.stdout.includes(`exit code 0\n${dir}\n42`), run.stdout);
 });
@@ -213,7 +214,7 @@ test('Step 3: under the cap the history is sent as is; over it, fail, drop and s
   const fact = 'Our deadline is 12 December.';
   const long = 'CALL shell {"command":"seq 1 3000"}';
 
-  const seen = await echo(workspace(), path.join(demo, 'solution.ts'), [fact]);
+  const seen = await echo(workspace(), path.join(build, 'solution.ts'), [fact]);
   assert.deepEqual(seen.messages, [['user', fact], ['assistant', `OK ${fact}`], ['user', 'ECHO']]);
 
   const failed = await pi(workspace(), withStep3(fail), { prompts: [fact, long, 'ECHO'] });
@@ -225,13 +226,13 @@ test('Step 3: under the cap the history is sent as is; over it, fail, drop and s
   const dropped = await echo(workspace(), withStep3(drop), [fact, long]);
   assert.deepEqual(dropped.messages, [['user', 'ECHO']]);
 
-  const summarized = await echo(workspace(), path.join(demo, 'solution.ts'), [fact, long]);
+  const summarized = await echo(workspace(), path.join(build, 'solution.ts'), [fact, long]);
   assert.deepEqual(summarized.messages, [['user', `Summary of the conversation so far:\nSUMMARY ${fact}`], ['user', 'ECHO']]);
 });
 
 test('Step 4: a sub-agent is a fresh Pi with one task and no subagent tool, and two run at once', async () => {
   const dir = workspace();
-  const child = await pi(dir, path.join(demo, 'solution.ts'), { stdin: 'CALL subagent {"task":"ECHO"}' });
+  const child = await pi(dir, path.join(build, 'solution.ts'), { stdin: 'CALL subagent {"task":"ECHO"}' });
   assert.equal(child.code, 0, child.stderr);
   const seen = JSON.parse(child.stdout.trim().slice('RESULT '.length));
   assert.deepEqual(seen.messages, [['user', 'ECHO']]);
@@ -242,17 +243,17 @@ test('Step 4: a sub-agent is a fresh Pi with one task and no subagent tool, and 
   const task = (me, other) => JSON.stringify({ task: `CALL shell ${JSON.stringify({
     command: `touch ${me}; for i in $(seq 100); do [ -f ${other} ] && break; sleep 0.1; done; [ -f ${other} ] && echo ${me} saw ${other}`,
   })}` });
-  const both = await pi(dir, path.join(demo, 'solution.ts'), { stdin: `CALL subagent ${task('one', 'two')} ;; subagent ${task('two', 'one')}` });
+  const both = await pi(dir, path.join(build, 'solution.ts'), { stdin: `CALL subagent ${task('one', 'two')} ;; subagent ${task('two', 'one')}` });
   assert.equal(both.code, 0, both.stderr);
   assert.match(both.stdout, /one saw two[\s\S]*\|[\s\S]*two saw one/);
 });
 
 test('Step 5: remember writes memory.md, and the next session’s system prompt carries it', async () => {
   const dir = workspace();
-  const run = await pi(dir, path.join(demo, 'solution.ts'), { prompts: ['CALL remember {"fact":"Our deadline is 12 December."}'] });
+  const run = await pi(dir, path.join(build, 'solution.ts'), { prompts: ['CALL remember {"fact":"Our deadline is 12 December."}'] });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(readFileSync(path.join(dir, 'memory.md'), 'utf8'), '- Our deadline is 12 December.\n');
-  const seen = await echo(dir, path.join(demo, 'solution.ts'));
+  const seen = await echo(dir, path.join(build, 'solution.ts'));
   assert.match(seen.system, /What you remember from earlier sessions:\n- Our deadline is 12 December\./);
 });
 
@@ -262,7 +263,7 @@ test('/step puts each step’s code in scratch.ts, in the runbook’s order, and
   const loaded = [...script.matchAll(/-e \.\.\/(\S+)/g)].map(m => m[1]);
   assert.ok(loaded.includes('scratch.ts') && loaded.length > 1, script);
   const dir = tempDir();
-  for (const name of [...loaded, 'solution.ts', 'README.md']) cpSync(path.join(demo, name), path.join(dir, name));
+  for (const name of [...loaded, 'solution.ts', 'README.md']) cpSync(path.join(build, name), path.join(dir, name));
   const scratch = path.join(dir, 'scratch.ts');
   const read = () => readFileSync(scratch, 'utf8');
   const start = read();
