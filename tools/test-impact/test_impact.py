@@ -296,11 +296,21 @@ def test_the_real_map_on_known_changes():
     assert impact.select(Change({".github/workflows/ci.yml"})).everything
 
 
-def test_archived_session_stays_out_of_active_checks():
-    prefix = "sessions/02-research-agents_bkp/"
-    for discovered in (impact.discover_parts(), impact.discover_suites(), impact.discover_pages()):
-        assert not any(path.startswith(prefix) for path in discovered)
-
-    plan = impact.select(Change({prefix + "cursus/01-build.html"}))
+def test_archived_session_stays_out_of_active_checks(tmp_path, monkeypatch):
+    plan = impact.select(Change({"sessions/02-old_bkp/cursus/01-build.html"}))
     assert not plan.everything
     assert not plan.parts and not plan.suites and not plan.pages
+
+    files = {"tests/labs/test_x.py": "", "tests/lessons/deck.test.mjs": "",
+             "cursus/deck.html": '<html data-design-system="cursus"></html>'}
+    listed = []
+    for session in ("sessions/02-live", "sessions/02-old_bkp"):
+        for name, text in files.items():
+            (tmp_path / session / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / session / name).write_text(text)
+            listed.append(f"{session}/{name}")
+    monkeypatch.setattr(impact, "ROOT", tmp_path)
+    monkeypatch.setattr(impact, "git", lambda *args: "\0".join(listed))
+    assert impact.discover_parts() == ["sessions/02-live/tests/labs"]
+    assert impact.discover_suites() == ["sessions/02-live/tests/lessons/deck.test.mjs"]
+    assert impact.discover_pages() == ["sessions/02-live/cursus/deck.html"]

@@ -68,8 +68,8 @@ generates and what Pi does to get the reply back to them.
 In Part 2, teams each add one part to a small research harness, and the class keeps only the
 parts their runs justify.
 
-[Part 1 deck](../sessions/02-research-agents/cursus/01-harness.html) ·
-[Part 2 deck](../sessions/02-research-agents/cursus/02-research-harness.html) ·
+[Part 1 deck](../sessions/02-agent-harness/cursus/01-harness.html) ·
+[Part 2 deck](../sessions/02-agent-harness/cursus/02-research-harness.html) ·
 [Instructor notes](session-02/README.md)
 
 ## Session 3 — Types of Coding Agents: from Local Harnesses to Remote Fleets

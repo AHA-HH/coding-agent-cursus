@@ -1,9 +1,9 @@
 # Session 02 · Inside an agent harness
 
-[Part 1 deck](../../sessions/02-research-agents/cursus/01-harness.html) ·
-[Live build runbook](../../sessions/02-research-agents/cursus/demos/harness/live-build/README.md) ·
-[Part 2 deck](../../sessions/02-research-agents/cursus/02-research-harness.html) ·
-[Research harness guide](../../sessions/02-research-agents/cursus/demos/harness/research/README.md)
+[Part 1 deck](../../sessions/02-agent-harness/cursus/01-harness.html) ·
+[Live build runbook](../../sessions/02-agent-harness/cursus/demos/harness/live-build/README.md) ·
+[Part 2 deck](../../sessions/02-agent-harness/cursus/02-research-harness.html) ·
+[Research harness guide](../../sessions/02-agent-harness/cursus/demos/harness/research/README.md)
 
 The deck opens on two recent results: the Riemann hypothesis proved in Lean with Claude, and
 Google's Harness², which improves a frozen model by rewriting its harness. Then the instructor

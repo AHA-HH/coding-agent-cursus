@@ -77,7 +77,7 @@ the instructor evolves individual sessions.
     01-fundamentals/           # self-contained: own uv env, tests, README
       cursus/                  #   taught part: lecture notes + live demos
       exercises/               #   offline part: pre-work, labs, home exercises
-    02-research-agents/        # ... same cursus/ + exercises/ split inside each session
+    02-agent-harness/          # ... same cursus/ + exercises/ split inside each session
     03-coding-agents/
     04-deploying-code/         # + path-filtered deploy workflow
     05-arena/                  # "one shared repo" pattern, recursed: engine/ + policies/<name>/

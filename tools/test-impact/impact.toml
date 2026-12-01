@@ -37,7 +37,7 @@ paths = [
   "docs/adr/**",
   "setup/*.md",
   "sessions/*_bkp/**",
-  "sessions/02-research-agents/README.md",
+  "sessions/02-agent-harness/README.md",
   "tools/html-pages/research.md",
 ]
 
@@ -61,14 +61,12 @@ paths = [
   ".agents/skills/turn-in/**",
   ".claude/skills/turn-in/**",
   "sessions/*/exercises/turn-in-check.sh",
-  "sessions/02-research-agents_bkp/.gitignore",
 ]
 
 # tests/sessions: the repository's rules for every session (ADR 0001): its Python imports nothing
 # from outside the session, and its default install stays light.
 [units.session-layout]
-paths = ["tests/sessions/**", "sessions/**/*.py", "sessions/*/pyproject.toml", "sessions/**/*.pth",
-         "sessions/02-research-agents_bkp/package*.json", "sessions/02-research-agents_bkp/mise.toml", "setup/cursus.code-workspace"]
+paths = ["tests/sessions/**", "sessions/**/*.py", "sessions/*/pyproject.toml", "sessions/**/*.pth"]
 
 # The implement loop engine tests run ship.sh, the loop guard and the hooks for real, check
 # setup/browser-libs.py against Playwright's package list, and plan against a few repo files.
@@ -116,7 +114,6 @@ paths = [
   "tests/turn_in/**",
   "tests/sessions/**",
   "setup/student/*.py",
-  "setup/session-02-research-agents.py",
   "tests/student_setup/**",
 ]
 
@@ -194,13 +191,13 @@ tokenizer = ["sessions/01-fundamentals/cursus/labs/tokenizer.html", "sessions/01
 verifier-gaming = ["sessions/01-fundamentals/cursus/labs/verifier-gaming.html"]
 world-model = ["sessions/01-fundamentals/cursus/labs/world-model.html"]
 # Session 2's live build: the deck's notes, the runbook, and the harness the suite runs in Pi.
-harness = ["sessions/02-research-agents/cursus/01-harness.html", "sessions/02-research-agents/cursus/demos/harness/live-build/**",
-           "sessions/02-research-agents/cursus/demos/harness/package*.json", "sessions/02-research-agents/cursus/demos/harness/backend.ts",
-           "sessions/02-research-agents/tests/lessons/scripted-model.ts"]
+harness = ["sessions/02-agent-harness/cursus/01-harness.html", "sessions/02-agent-harness/cursus/demos/harness/live-build/**",
+           "sessions/02-agent-harness/cursus/demos/harness/package*.json", "sessions/02-agent-harness/cursus/demos/harness/backend.ts",
+           "sessions/02-agent-harness/tests/lessons/scripted-model.ts"]
 # Session 2's research harness: the deck's notes, the starter and its sources, and the folder's scripts and model.
-research = ["sessions/02-research-agents/cursus/02-research-harness.html", "sessions/02-research-agents/cursus/demos/harness/research/**",
-            "sessions/02-research-agents/cursus/demos/harness/package*.json", "sessions/02-research-agents/cursus/demos/harness/backend.ts",
-            "sessions/02-research-agents/tests/lessons/scripted-model.ts"]
+research = ["sessions/02-agent-harness/cursus/02-research-harness.html", "sessions/02-agent-harness/cursus/demos/harness/research/**",
+            "sessions/02-agent-harness/cursus/demos/harness/package*.json", "sessions/02-agent-harness/cursus/demos/harness/backend.ts",
+            "sessions/02-agent-harness/tests/lessons/scripted-model.ts"]
 # The page tooling: the shared components page, the templates and assets, the checker.
 components-a11y = ["sessions/01-fundamentals/cursus/demos/components.html", "tools/html-pages/assets/**"]
 components-tooling = ["sessions/01-fundamentals/cursus/demos/components.html", "tools/html-pages/templates/**", "tools/html-pages/assets/**"]

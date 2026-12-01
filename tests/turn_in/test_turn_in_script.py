@@ -17,6 +17,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/turn-in.sh"
+# A session that ignores its private runs but keeps the evidence a student submits.
+SESSION_02_GITIGNORE = """node_modules/
+.venv/
+exercises/runs/*
+!exercises/runs/README.md
+!exercises/runs/.gitkeep
+!exercises/runs/submission/
+"""
 
 
 def command(args, *, cwd, env=None, ok=True):
@@ -166,8 +174,7 @@ class Sandbox:
         write(seed / self.exercises / "answer.txt", "initial answer\n")
         write(seed / self.exercises / "delete-me.txt", "obsolete\n")
         if nn == "02":
-            shutil.copyfile(ROOT / "sessions/02-research-agents_bkp/.gitignore",
-                            seed / f"sessions/{nn}-{slug}/.gitignore")
+            write(seed / f"sessions/{nn}-{slug}/.gitignore", SESSION_02_GITIGNORE)
         write(seed / "sessions/08-other/exercises/other.txt", "other session\n")
         shutil.copytree(ROOT / ".githooks", seed / ".githooks")
         for hook in (seed / ".githooks").iterdir():
@@ -564,7 +571,7 @@ def session_02_workspace():
 
 @pytest.mark.parametrize('permission', ['WRITE', 'READ'])
 def test_session_02_evidence_ignore_history_and_unrelated_work(session_02_workspace, permission):
-    s = Sandbox(session_02_workspace, nn='02', slug='research-agents', permission=permission)
+    s = Sandbox(session_02_workspace, nn='02', slug='agent-harness', permission=permission)
     target = s.course if permission == 'WRITE' else s.fork_name
     s.edit('runs/submission/harness/runs/baseline-01/trace.jsonl', '{"fixture": true}\n')
     s.edit('runs/private/practice.json', 'not homework\n')

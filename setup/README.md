@@ -19,7 +19,7 @@ Installation needs internet access; viewing generated HTML needs only a browser.
 From the repository root, install the pinned Node and Pi versions for the live build.
 
 ```sh
-cd sessions/02-research-agents
+cd sessions/02-agent-harness
 mise trust mise.toml
 mise install
 mise exec -- npm --prefix cursus/demos/harness ci
@@ -115,8 +115,8 @@ the token in `~/.pi/agent/auth.json`:
 mise exec -- npx pi auth login openai-codex
 ```
 
-The [runbook](../sessions/02-research-agents/cursus/demos/harness/live-build/README.md) has every
-step, and the switch to the fallback. The [deck](../sessions/02-research-agents/cursus/01-harness.html)
+The [runbook](../sessions/02-agent-harness/cursus/demos/harness/live-build/README.md) has every
+step, and the switch to the fallback. The [deck](../sessions/02-agent-harness/cursus/01-harness.html)
 opens directly from disk.
 
 ### Claude Code, Codex or OpenCode on the endpoint
@@ -169,132 +169,6 @@ The endpoint's [student guide](https://github.com/GuilhemBusset/research-harness
 lists the harness versions it is tested with and what each error means. Its section 3 sets Claude
 Code up for every session, and OpenCode in its global configuration. Use the commands above
 instead, to keep both on their own login.
-
-## Archived Session 2: Python and Pi toolchain
-
-This section documents the [archived research-agents session](../sessions/02-research-agents_bkp/README.md).
-The `_bkp` suffix marks a backup. The student installer, homework submission, and automatic
-session checks skip these folders. Use the explicit helper below to run the backup locally.
-
-Start with the existing [platform student installer](student/README.md). It supplies Git, mise
-and uv; Session 2 adds no replacement installer. Linux prerequisites are the distribution's
-Git and archive/download tools, macOS needs the Xcode Command Line Tools (the student installer
-prompts), and native Windows uses Windows PowerShell 5.1 and the installer’s winget/Git steps.
-Any OS package or administrator prompts belong to that documented installer; the Session 2
-helper needs no administrator access. Download access to mise's Node/Python releases, PyPI and
-the npm registry is required. No agent login or API key is required for Session 2 offline checks.
-
-From a fresh clone, on Linux, macOS or native Windows:
-
-```sh
-uv run --no-project --python 3.12 python setup/session-02-research-agents.py
-```
-
-The helper uses shared `student/prepare.py` installation code: `mise trust mise.toml`,
-`mise install`, `mise exec -- uv sync --locked`, `mise exec -- npm ci`, then the session's
-Python offline check. Download failures stop with a rerun command; shared preparation
-retries transient download failures. Rerun the helper after lockfile changes. It replaces only
-the generated environments, preserves student sources, branches and unrelated configuration,
-and does not install global npm packages, write shell profiles or modify global Pi settings.
-
-The session pins Node **24.15.0**, its bundled npm **11.12.1**, TypeScript **5.9.3**, and
-`@earendil-works/pi-ai` / `@earendil-works/pi-agent-core` **1.5.2**. Package names and the
-Node >=22.19.0 requirement were verified against the upstream
-[pi-ai manifest](https://raw.githubusercontent.com/earendil-works/pi/main/packages/ai/package.json),
-[agent-core manifest](https://raw.githubusercontent.com/earendil-works/pi/main/packages/agent/package.json)
-and published npm metadata on 2026-11-14; imports and typing are tested against the locked release.
-Python 3.12 and uv 0.11.28 follow the existing course tooling.
-
-Mise installs runtimes in its per-user data directory (normally `~/.local/share/mise/installs/`
-on Unix and `%LOCALAPPDATA%/mise/installs/` on Windows; `mise where node` prints the actual path).
-Session locks/manifests stay in `sessions/02-research-agents_bkp/`; uv installs `.venv/` there and npm
-installs `node_modules/` there. Downloads also populate their normal per-user caches; neither
-cache is needed in an exported session. The reusable helper/editor workspace are repository
-assets under `setup/`, and are not runtime dependencies of the copied session.
-
-For a standalone session, copy the complete `sessions/02-research-agents_bkp/` folder and follow
-its [README](../sessions/02-research-agents_bkp/README.md#standalone-session). The locked commands,
-from that copied folder, are:
-
-```sh
-mise trust mise.toml
-mise install
-mise exec -- uv sync --locked
-mise exec -- npm ci
-mise exec -- npm run typecheck
-mise exec -- npm test
-mise exec -- uv run --locked python exercises/check_setup.py
-```
-
-To remove session packages, delete that session's `.venv/` and `node_modules/` in your file
-manager; rerunning setup restores them. To remove the Node runtime too, run
-`mise uninstall node@24.15.0` only after checking no other project uses it. Remove Python/uv
-through mise only if unused elsewhere; see the student installer's removal instructions for
-mise itself and OS packages. Student edits and runs are left alone.
-
-### Session 2 platform evidence
-
-Issue #178 recorded the original cross-platform verification plan. To check the archive on a
-particular platform, run the helper twice and follow the standalone procedure above. Expect
-`Offline readiness: PASS` and passing TypeScript checks.
-
-### Session 2: API credentials and adapter diagnostic
-
-The supplied connection selects `gpt-5.4-mini-2026-03-17` through the OpenAI
-Responses API. Use an authorized project **API key**, with separately configured
-API billing and model access. [ChatGPT and API billing are separate](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform);
-a coding-agent subscription or login does not prove API compatibility. Do not put
-credentials in source, a checked-in `.env`, command arguments, saved config or Pi's
-global auth store. Set them only in the process environment. For example, in Bash
-on Linux/macOS (private terminal; input is hidden):
-
-```bash
-read -rsp 'OpenAI API key: ' OPENAI_API_KEY
-export OPENAI_API_KEY
-```
-
-In Windows PowerShell 5.1:
-
-```powershell
-$apiSecret = Read-Host 'OpenAI API key' -AsSecureString
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', $apiSecret).Password
-```
-
-After setup, this command is free and deterministic on every student platform:
-
-```sh
-uv run --no-project --python 3.12 python setup/session-02-research-agents.py --adapter-smoke --offline
-```
-
-It starts and cleans up a local fake compatible Responses endpoint, selects it
-through configuration/environment, and prints synthetic accounting for a tool
-call, result continuation and deadline failure. No API key is required. To opt in
-to **paid** API access, using the official OpenAI endpoint and selected snapshot:
-
-```sh
-uv run --no-project --python 3.12 python setup/session-02-research-agents.py --adapter-smoke --live
-```
-
-The smoke has no retries, at most three attempts, two 256-output-token turns and
-a 5 ms timeout probe. It prints sanitized date/versions/settings, auth outcome,
-tool/continuation outcome, trace, usage and estimated token cost. An incomplete
-check exits nonzero. A timeout may still incur a charge with unknown usage.
-Neither CI nor default checks invoke `--live`. Clear the key afterwards with
-`unset OPENAI_API_KEY` in Bash or `Remove-Item Env:OPENAI_API_KEY` in PowerShell.
-
-For application routing, `createAdapter(config)` accepts providers `openai` and
-`openai-compatible`. An alias such as `workshop` resolves
-`COURSE_ENDPOINT_WORKSHOP` from the environment (HTTPS, or loopback HTTP; no URL
-userinfo/query/fragment). OpenAI's default alias `openai` uses its official `/v1`
-base URL without an override. Compatible providers use `COURSE_API_KEY`; OpenAI
-uses `OPENAI_API_KEY`. Keep URLs runtime-only and save aliases. Unsupported
-protocols/settings fail before a request. The dedicated `--live` smoke always
-uses the official OpenAI endpoint; `--offline` exercises the replaceable boundary.
-
-[Adapter verification](../sessions/02-research-agents_bkp/adapter-verification.md)
-records dated official sources, supported settings, prices and cost formula,
-per-run/classroom spending controls, provider-limit caveats and the migration
-checklist, along with the original live verification plan.
 
 ## Every clone: activate git hooks
 
@@ -807,39 +681,3 @@ When adding another repository-wide tool, put its installer, manifests/lockfiles
 entry points here, document its prerequisites and destinations in this inventory, and verify
 the setup in a clean environment. Keep student-facing session runtime dependencies local to
 their session, as required by [ADR 0001](../docs/adr/0001-self-contained-per-session-subfolders.md).
-
-### Session 2 standalone export and homework evidence
-
-From the installed session run `uv run --locked python -m exercises.fixed.export --output
-"../session-02 standalone"`. The export contains session-local pins/locks, public support,
-cases/references/variants, completed checkpoints, student harness/prompts, teaching pages and
-tests. It excludes installed packages, `.env` and private runs. Its
-[exercise runbook](../sessions/02-research-agents_bkp/exercises/README.md) documents fresh standalone
-installation, offline inspection/checkpoint/replay/grading/comparison and the exact submission
-artifacts. No additional dependency or OS package is introduced by export or validation: both
-use Python's standard library and the existing pinned session runtime.
-
-The archived Session 2 Bash gate can be run directly. It uses the session lock to run a Python
-validator, with Git Bash only for that wrapper on Windows. Selected evidence
-under `exercises/runs/submission/` is included by a narrow session `.gitignore` exception.
-The gate verifies saved artifacts and independently regrades copies; it makes no model calls.
-Acceptance, quality scores and live verification remain separate. Synthetic/replay/outage
-evidence never awards a live pass.
-
-Issue #193 recorded the original native execution checks. To run them manually on Linux, macOS,
-or Windows, use the following commands from a fresh course clone:
-
-```sh
-uv run --no-project --python 3.12 python setup/session-02-research-agents.py
-uv run --no-project --python 3.12 python setup/session-02-research-agents.py
-cd sessions/02-research-agents_bkp
-mise exec -- npm run typecheck
-mise exec -- npm test
-mise exec -- uv run --locked node --test tests/labs/tool-bridge.test.mjs
-mise exec -- uv run --locked node --test tests/labs/model-adapter.test.mjs
-mise exec -- uv run --locked --group parallel pytest -n auto -m 'not live' tests/labs/test_standalone.py tests/labs/test_turn_in.py tests/labs/test_fault_replay.py
-```
-
-The tests prepare disposable complete evidence and invoke the real gate, including via Git
-Bash on Windows. Installation may download dependencies; test execution denies Python and
-Node networking and supplies no model credentials.
