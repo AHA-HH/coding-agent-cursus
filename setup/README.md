@@ -79,15 +79,33 @@ endpoint's address from the course's private channel:
 
 ```sh
 uv tool install "git+https://github.com/GuilhemBusset/research-harness-inference@19491e2233ffa9ddceec030d3cd2e64a406d1637#subdirectory=client"
-rhi login --endpoint https://inference.example.com
+CLAUDE_CONFIG_DIR=~/.config/rhi/claude rhi login --endpoint https://inference.example.com
 ```
 
 uv installs `rhi` in its tool directory (`uv tool dir`) and links the command into `~/.local/bin`.
 The login stores the address in `~/.config/rhi/config.json`, and the key in the system keychain
 or in `~/.config/rhi/key`. The build's `backend.ts` reads the address from there and runs
-`rhi token` for the key, so neither is in this repository. The login also points Claude Code
-(`~/.claude/settings.json`) and a Codex profile at the endpoint. To keep Claude Code on its own
-provider, run the login with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` set to an empty folder.
+`rhi token` for the key, so neither is in this repository. That is all Pi needs. Keep that folder:
+without it Pi stops on `Model "rhi/coursework" not found`, and the next login counts as a new
+installation, of the two an account may have. To retire an installation, run `rhi revoke` instead.
+A login refused because the account already has keys on two installations needs `rhi revoke --all`,
+then the login again.
+
+The login also writes settings for Claude Code and Codex. Started as usual, both keep their own
+login:
+
+- Claude Code's settings go to the folder `CLAUDE_CONFIG_DIR` names, here
+  `~/.config/rhi/claude/settings.json`. Without it they go to `~/.claude/settings.json`, and every
+  Claude Code session then runs on the endpoint instead of your own login. Set it on every later
+  `rhi login` too: a login without it writes them there again. The login still ends with
+  `Claude Code now uses the endpoint`; with `CLAUDE_CONFIG_DIR`, only a session started as the
+  [next section](#claude-code-codex-or-opencode-on-the-endpoint) shows does.
+- Codex's go to a profile of their own, `~/.codex/rhi.config.toml`, which Codex reads only with
+  `--profile rhi`. Your `config.toml` is not changed.
+
+If an earlier login wrote to `~/.claude/settings.json`, take out what it added: `apiKeyHelper`, and
+`ANTHROPIC_BASE_URL` and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`. `claude auth status` then
+shows `"authMethod": "claude.ai"` again.
 
 The fallback, when the endpoint has no session, is a ChatGPT subscription through Pi's built-in
 `openai-codex` provider. It needs no API key. Sign in once from `cursus/demos/harness`. Pi saves
@@ -97,9 +115,60 @@ the token in `~/.pi/agent/auth.json`:
 mise exec -- npx pi auth login openai-codex
 ```
 
-The [runbook](../sessions/02-research-agents/cursus/demos/harness/README.md) has every step, and
-the switch to the fallback. The [deck](../sessions/02-research-agents/cursus/01-harness.html)
+The [runbook](../sessions/02-research-agents/cursus/demos/harness/live-build/README.md) has every
+step, and the switch to the fallback. The [deck](../sessions/02-research-agents/cursus/01-harness.html)
 opens directly from disk.
+
+### Claude Code, Codex or OpenCode on the endpoint
+
+To run another harness on the endpoint, start it with one of these commands, once
+`rhi wait coursework` has returned. Each uses the endpoint for that run only.
+
+```sh
+claude --settings ~/.config/rhi/claude/settings.json
+codex --profile rhi
+```
+
+`--settings` adds the three settings of the login's file to that session: the endpoint's address,
+`rhi token` as the key helper, and an auto-compact window of 200,000 tokens, so that a long
+session stays within the model's context. That session warns that claude.ai connectors are
+disabled: the endpoint's key takes precedence over your claude.ai login there, and only there.
+
+The login writes nothing for OpenCode. Write its provider once, in `~/.config/rhi/opencode.json`,
+with the endpoint's address followed by `/v1`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "rhi": {
+      "name": "Course endpoint",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://inference.example.com/v1",
+        "apiKey": "{env:RHI_API_KEY}"
+      },
+      "models": {
+        "coursework": { "name": "Coursework model" }
+      }
+    }
+  }
+}
+```
+
+Then start OpenCode with that file and the key:
+
+```sh
+OPENCODE_CONFIG=~/.config/rhi/opencode.json RHI_API_KEY="$(rhi token)" opencode --model rhi/coursework
+```
+
+`OPENCODE_CONFIG` adds the file to OpenCode's own configuration for that run, and the key stays in
+that one command's environment, in no file. After a new login, start OpenCode again.
+
+The endpoint's [student guide](https://github.com/GuilhemBusset/research-harness-inference/blob/main/docs/student-guide.md)
+lists the harness versions it is tested with and what each error means. Its section 3 sets Claude
+Code up for every session, and OpenCode in its global configuration. Use the commands above
+instead, to keep both on their own login.
 
 ## Archived Session 2: Python and Pi toolchain
 
