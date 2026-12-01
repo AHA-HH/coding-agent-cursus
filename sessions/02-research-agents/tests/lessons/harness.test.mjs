@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 // The live build works without a model key: Pi starts with the flags of `npm run pi` and a scripted
@@ -86,6 +87,52 @@ async function echo(cwd, extension, history = []) {
   const run = await pi(cwd, extension, { prompts: [...history, 'ECHO'] });
   assert.equal(run.code, 0, run.stderr);
   return JSON.parse(run.stdout.trim().split('\n').at(-1));
+}
+
+// One Pi session in RPC mode, as `npm run pi` runs it but with the scripted model, to type commands
+// into one after the other. `prompt` resolves once a command is handled or a run has settled;
+// `notices` collects what the extensions notify.
+function rpc(cwd, extensions) {
+  const child = spawn(process.execPath, [cli, ...flags(), '-e', scripted, '--model', 'scripted/model', ...extensions.flatMap(file => ['-e', file]), '--mode', 'rpc'], {
+    cwd, env: { ...process.env, PI_CODING_AGENT_DIR: tempDir(), XDG_CONFIG_HOME: tempDir() },
+  });
+  const notices = [];
+  const pending = new Map();
+  let settled = () => {};
+  let stderr = '';
+  let ids = 0;
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  createInterface({ input: child.stdout }).on('line', line => {
+    const record = JSON.parse(line);
+    if (record.type === 'extension_ui_request' && record.method === 'notify') notices.push({ type: record.notifyType, message: record.message });
+    if (record.type === 'response') pending.get(record.id)?.(record);
+    if (record.type === 'agent_settled') settled();
+  });
+  const exited = new Promise(resolve => child.on('close', code => {
+    pending.forEach(resolve => resolve({ success: false, error: `Pi exited (${code}): ${stderr}` }));
+    settled();
+    resolve(code);
+  }));
+  const send = command => new Promise(resolve => {
+    const id = `c${++ids}`;
+    pending.set(id, resolve);
+    child.stdin.write(`${JSON.stringify({ id, ...command })}\n`);
+  });
+  const session = {
+    notices,
+    async prompt(message) {
+      const run = new Promise(resolve => { settled = resolve; });
+      const response = await send({ type: 'prompt', message });
+      assert.ok(response.success, response.error);
+      if (response.data.disposition !== 'handled') await run;
+    },
+    async echo() {
+      await session.prompt('ECHO');
+      return JSON.parse((await send({ type: 'get_last_assistant_text' })).data.text);
+    },
+    close: () => { child.stdin.end(); return exited; },
+  };
+  return session;
 }
 
 test('backend.ts sends the build to the address `rhi login` stored, with the key `rhi token` prints', async () => {
@@ -207,6 +254,51 @@ test('Step 5: remember writes memory.md, and the next session’s system prompt 
   assert.equal(readFileSync(path.join(dir, 'memory.md'), 'utf8'), '- Our deadline is 12 December.\n');
   const seen = await echo(dir, path.join(demo, 'solution.ts'));
   assert.match(seen.system, /What you remember from earlier sessions:\n- Our deadline is 12 December\./);
+});
+
+test('/step puts each step’s code in scratch.ts, in the runbook’s order, and reloads Pi', async () => {
+  // `npm run pi` loads scratch.ts and the presenter's extension; the copies here read and write only this folder.
+  const script = JSON.parse(readFileSync(path.join(demo, 'package.json'), 'utf8')).scripts.pi;
+  const loaded = [...script.matchAll(/-e \.\.\/(\S+)/g)].map(m => m[1]);
+  assert.ok(loaded.includes('scratch.ts') && loaded.length > 1, script);
+  const dir = tempDir();
+  for (const name of [...loaded, 'solution.ts', 'README.md']) cpSync(path.join(demo, name), path.join(dir, name));
+  const scratch = path.join(dir, 'scratch.ts');
+  const read = () => readFileSync(scratch, 'utf8');
+  const start = read();
+  const [fail, drop] = codeBlocks(runbookSection('Step 3'), 'ts');
+
+  const session = rpc(workspace(), loaded.map(name => path.join(dir, name)));
+  try {
+    await session.prompt('/step 6');
+    assert.equal(read(), start);
+    assert.equal(session.notices.at(-1)?.type, 'error');
+    assert.match(session.notices.at(-1).message, /3-fail, 3-drop/);
+
+    // Each reload keeps the conversation and loads the new code: the next request carries the new tools.
+    await session.prompt('/step 1');
+    await session.prompt('/step 2');
+    const seen = await session.echo();
+    assert.deepEqual(seen.tools, ['read_file', 'write_file', 'shell']);
+    assert.deepEqual(seen.messages, [['user', 'ECHO']]);
+
+    await session.prompt('/step 3-fail');
+    assert.ok(read().includes(fail), read());
+    await session.prompt('/step 3-drop');
+    assert.ok(read().includes(drop) && !read().includes(fail), read());
+    for (const step of ['3', '4', '5']) await session.prompt(`/step ${step}`);
+    assert.equal(read(), solution);
+    const all = await session.echo();
+    assert.deepEqual(all.tools, ['read_file', 'write_file', 'shell', 'subagent', 'remember']);
+    assert.equal(all.messages.length, 3);
+
+    // Code typed without a `// Step` comment above it stays where it is.
+    writeFileSync(scratch, start.replace('{\n}', '{\n  const typed = "by hand";\n}'));
+    await session.prompt('/step 2');
+    assert.match(read(), /\{\n {2}const typed = "by hand";\n\n {2}\/\/ Step 2 /);
+  } finally {
+    await session.close();
+  }
 });
 
 test('the deck’s notes give the runbook’s commands and prompts', () => {

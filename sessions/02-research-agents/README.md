@@ -7,8 +7,8 @@ and memory, one step at a time.
 | Path | What it is |
 | --- | --- |
 | `cursus/01-harness.html` | The deck. Each step slide's notes hold the exact commands and prompts. |
-| `cursus/demos/harness/` | The live build: [runbook](cursus/demos/harness/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `backend.ts` (the model), `workspace/` (where the agent works). |
-| `tests/lessons/harness.test.mjs` | Runs `solution.ts` in Pi with a scripted model, and checks the deck's commands against the runbook. |
+| `cursus/demos/harness/` | The live build: [runbook](cursus/demos/harness/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `presenter.ts` (the `/step` shortcut), `backend.ts` (the model), `workspace/` (where the agent works). |
+| `tests/lessons/harness.test.mjs` | Runs `solution.ts` and `/step` in Pi with a scripted model, and checks the deck's commands against the runbook. |
 
 ## Setup
 

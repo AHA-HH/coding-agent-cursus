@@ -480,14 +480,14 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> Pi is an open-source coding agent built to be extended; out of the box it is a harness like Claude Code or Codex. We keep its loop, its terminal and its model call, and switch off the rest: its read, bash, edit and write tools, AGENTS.md, extensions, skills, MCP servers. Any model works, since Pi talks to most providers. Ours is the course’s own: Qwen3.8 27B, an open-weight model, on one GPU booked for this class. <code>backend.ts</code> connects Pi to it and is not part of the build. The parts we build are the same for Claude.</p>
-            <p>Our parts go in <code>scratch.ts</code>, a Pi extension: for now, the imports and an empty function. After each edit, <code>/reload</code> loads the new version and keeps the conversation.</p>
+            <p>Our parts go in <code>scratch.ts</code>, a Pi extension: for now, the imports and an empty function. After each edit, <code>/reload</code> loads the new version and keeps the conversation. From Step 2 on, <code>/step</code> and the step’s name make the edit for you: the code appears in the editor, Pi reloads, and you walk through the block there.</p>
             <p><strong>Do:</strong> at the repository root, once <code>rhi wait coursework</code> has returned. Editor with <code>scratch.ts</code> on the left, Pi on the right.</p>
             <div class="notes-prompt">
               <p>Start Pi on the scratch file: <button type="button" data-copy="pi-launch" data-copy-what="the launch command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="pi-launch">cd sessions/02-research-agents/cursus/demos/harness &amp;&amp; mise exec -- npm run --silent pi</pre>
             </div>
-            <p>Point at the header: under Extensions, only <code>scratch.ts</code>. Ignore the fd and ripgrep warnings: they belong to Pi’s own search tools, which are off.</p>
-            <p>Fallbacks: if an edit breaks, copy that step’s block from <code>solution.ts</code>; if the network fails, open the rehearsal you exported before class.</p>
+            <p>Point at the header: under Extensions, <code>scratch.ts</code> is ours. <code>backend.ts</code> is the model and <code>presenter.ts</code> your <code>/step</code> shortcut, neither part of the build. Ignore the fd and ripgrep warnings: they belong to Pi’s own search tools, which are off.</p>
+            <p>Fallbacks: if an edit breaks, <code>/step</code> and that step’s name put its code back; if the network fails, open the rehearsal you exported before class.</p>
             <div class="notes-prompt">
               <p>If the endpoint is down, quit Pi and start it on the ChatGPT subscription instead: <button type="button" data-copy="pi-fallback" data-copy-what="the fallback command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="pi-fallback">cd sessions/02-research-agents/cursus/demos/harness &amp;&amp; mise exec -- npm run --silent pi -- --model openai-codex/gpt-6-luna</pre>
@@ -572,7 +572,7 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> a tool has two halves. The name, the description and the parameters go into every request: that is all the model knows about it. The <code>execute</code> function is ours: when the model writes a tool call, Pi runs it and sends the result back. The model never touches the disk; our code does.</p>
-            <p><strong>Do:</strong> in <code>scratch.ts</code>, inside the function, type <code>read_file</code> (Step 1 in <code>solution.ts</code>), then copy it and edit the copy into <code>write_file</code>. Save, then in Pi:</p>
+            <p><strong>Do:</strong> in <code>scratch.ts</code>, inside the function, type <code>read_file</code> (Step 1 in <code>solution.ts</code>), starting with its <code>// Step 1</code> comment, then copy it and edit the copy into <code>write_file</code>. Save, then in Pi:</p>
             <div class="notes-prompt">
               <p>Reload the harness: <button type="button" data-copy="s1-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s1-reload">/reload</pre>
@@ -581,6 +581,7 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
               <p>Then: <button type="button" data-copy="s1-list" data-copy-what="the list request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s1-list">List the files here.</pre>
             </div>
+            <p>If the reload reports an error, <code>/step 1</code> replaces what you typed, from the comment on, with the block of <code>solution.ts</code>.</p>
             <p>Point at the tool call line, <code>read_file</code> with <code>README.md</code>, then the answer built from it; Ctrl+O expands the result. For the list there is no tool: it tries <code>read_file</code> on <code>.</code> and gets an error back, or says it cannot. Errors are results too: the model reads them and adapts.</p>
             <p><strong>Transition:</strong> “We could write a tool for listing, one for searching, one for running Python… or one tool that does all of it.”</p>
           </div>
@@ -620,10 +621,10 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> the most general tool there is: run a bash command, return its output. Ten lines, and the model can list files, run Python, install packages, or delete the folder. Nothing here asks first: Session 1’s permission gate is the part we are not writing today.</p>
-            <p><strong>Do:</strong> add <code>shell</code> (Step 2 in <code>solution.ts</code>), save, then:</p>
+            <p><strong>Do:</strong> add <code>shell</code> (Step 2 in <code>solution.ts</code>) and reload, in one command; walk through the block as it appears in the editor:</p>
             <div class="notes-prompt">
-              <p>Reload: <button type="button" data-copy="s2-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
-              <pre id="s2-reload">/reload</pre>
+              <p>Add Step 2: <button type="button" data-copy="s2-step" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s2-step">/step 2</pre>
               <p>Ask: <button type="button" data-copy="s2-list" data-copy-what="the list request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s2-list">List the files here.</pre>
               <p>Then: <button type="button" data-copy="s2-primes" data-copy-what="the primes request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
@@ -691,8 +692,10 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> every request re-sends the whole conversation, and a window is finite. Our model reads 262,144 tokens; we cap ours at 2,000 so it fills in one step. A hook is our code that Pi runs at a set moment; this one runs before every model call and decides what the model sees. The footer shows the count.</p>
-            <p><strong>Fail:</strong> type the first Step 3 block of the runbook, <code>/reload</code>, then send the three lines below. The script’s output is over the cap: “Context window full”, and the question fails too. With a real window the provider refuses the request; our fail branch does the same.</p>
+            <p><strong>Fail:</strong> add the first version of the hook, the first Step 3 block of the runbook, then send the three lines below. The script’s output is over the cap: “Context window full”, and the question fails too. With a real window the provider refuses the request; our fail branch does the same.</p>
             <div class="notes-prompt">
+              <p>Add it: <button type="button" data-copy="s3-fail" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-fail">/step 3-fail</pre>
               <p>Tell it: <button type="button" data-copy="s3-deadline" data-copy-what="the deadline" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s3-deadline">Our deadline is 12 December.</pre>
               <p>Fill the window: <button type="button" data-copy="s3-primes" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
@@ -700,7 +703,13 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
               <p>Ask, after each of the three versions: <button type="button" data-copy="s3-ask" data-copy-what="the question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s3-ask">When is our deadline?</pre>
             </div>
-            <p><strong>Drop:</strong> replace the last two lines of the hook (the runbook’s second block), <code>/reload</code>, ask: it no longer knows. <strong>Summarize:</strong> the Step 3 block of <code>solution.ts</code>, <code>/reload</code>, ask: 12 December. Point at the notice, the summary the model now reads, and at the footer, back under the cap.</p>
+            <p><strong>Drop:</strong> replace the last two lines of the hook (the runbook’s second block), ask: it no longer knows. <strong>Summarize:</strong> the Step 3 block of <code>solution.ts</code>, ask: 12 December. Point at the notice, the summary the model now reads, and at the footer, back under the cap.</p>
+            <div class="notes-prompt">
+              <p>Drop: <button type="button" data-copy="s3-drop" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-drop">/step 3-drop</pre>
+              <p>Summarize: <button type="button" data-copy="s3-summarize" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s3-summarize">/step 3</pre>
+            </div>
             <p><strong>Transition:</strong> “One window, one thread. What if the job splits in two?”</p>
           </div>
         </details>
@@ -738,12 +747,12 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> sounds advanced; it is one more tool. Its code starts the same Pi command again, with the same flags, minus the <code>subagent</code> tool, plus one task. That child has an empty conversation and its own window. Only its final answer comes back, as a tool result: the parent never sees the child’s scripts or outputs, which is why sub-agents save context. Pi runs the tool calls of one reply in parallel.</p>
-            <p><strong>Do:</strong> add <code>subagent</code> (Step 4 in <code>solution.ts</code>), save, then start a fresh conversation, under the cap:</p>
+            <p><strong>Do:</strong> start a fresh conversation, under the cap, then add <code>subagent</code> (Step 4 in <code>solution.ts</code>) and reload:</p>
             <div class="notes-prompt">
               <p>New conversation: <button type="button" data-copy="s4-new" data-copy-what="the new-session command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s4-new">/new</pre>
-              <p>Reload: <button type="button" data-copy="s4-reload" data-copy-what="the reload command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
-              <pre id="s4-reload">/reload</pre>
+              <p>Add Step 4: <button type="button" data-copy="s4-step" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s4-step">/step 4</pre>
               <p>Ask: <button type="button" data-copy="s4-ask" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s4-ask">Use two sub-agents in parallel: one counts the primes below 1,000,000, the other the primes below 2,000,000. Then compare the two counts.</pre>
             </div>
@@ -786,13 +795,15 @@ figure:has(> [data-prob-chart]) > figcaption { color: var(--secondary); margin-b
           <summary>Speaker notes</summary>
           <div class="notes-body" tabindex="0">
             <p><strong>Talk track:</strong> two pieces. A <code>remember</code> tool appends one line to <code>memory.md</code>. A second hook, before every run, adds that file to the system prompt. The model decides when to call <code>remember</code>, so ask it plainly. Real harnesses do the same with more care: CLAUDE.md and AGENTS.md are files the harness reads into the prompt.</p>
-            <p><strong>Do:</strong> first show the gap, then add Step 5 from <code>solution.ts</code>, save, and run the rest.</p>
+            <p><strong>Do:</strong> first show the gap, then add Step 5 from <code>solution.ts</code> and reload, and run the rest.</p>
             <div class="notes-prompt">
               <p>A blank session: <button type="button" data-copy="s5-new" data-copy-what="the new-session command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s5-new">/new</pre>
               <p>It does not know: <button type="button" data-copy="s5-ask" data-copy-what="the question" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s5-ask">When is our deadline?</pre>
-              <p>After <code>/reload</code>: <button type="button" data-copy="s5-remember" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <p>Add Step 5: <button type="button" data-copy="s5-step" data-copy-what="the step command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
+              <pre id="s5-step">/step 5</pre>
+              <p>Then: <button type="button" data-copy="s5-remember" data-copy-what="the request" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s5-remember">Remember that our deadline is 12 December.</pre>
               <p>Show the file, without sending it to the model: <button type="button" data-copy="s5-cat" data-copy-what="the command" hidden>Copy</button><span class="visually-hidden" data-copy-status role="status"></span></p>
               <pre id="s5-cat">!!cat memory.md</pre>

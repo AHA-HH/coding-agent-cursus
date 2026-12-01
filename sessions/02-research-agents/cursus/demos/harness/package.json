@@ -9,7 +9,7 @@
     "@earendil-works/pi-coding-agent": "1.5.2"
   },
   "scripts": {
-    "pi": "npm run --silent harness -- -e ../scratch.ts",
+    "pi": "npm run --silent harness -- -e ../scratch.ts -e ../presenter.ts",
     "solution": "npm run --silent harness -- -e ../solution.ts",
     "harness": "cd workspace && pi --offline --no-session --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-prompt-templates --no-context-files -e ../backend.ts --model rhi/coursework --thinking low --system-prompt \"You are a research assistant. Be concise.\""
   }

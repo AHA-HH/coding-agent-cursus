@@ -1,15 +1,16 @@
 # Live build: an agent harness in Pi
 
 The runbook for the [harness deck](../../01-harness.html). Pi runs the loop. You add the harness
-parts one at a time to `scratch.ts`, run `/reload`, and send the same request again.
+parts one at a time to `scratch.ts`, reload Pi, and send the same request again.
 
 | File | What it is |
 | --- | --- |
 | `scratch.ts` | The file you edit live: the imports and an empty extension. |
 | `solution.ts` | The finished harness, one block per step. |
+| `presenter.ts` | Your `/step` command: puts a step's code in `scratch.ts` and reloads Pi. Not a harness part. |
 | `workspace/` | Where Pi starts. Tool paths resolve from here. |
 | `backend.ts` | The model: the course endpoint's `coursework` pool, as the provider `rhi`. Not edited live. |
-| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts`; `npm run solution` loads `solution.ts`. Both run on `rhi/coursework`. |
+| `package.json` | Pins Pi 1.5.2. `npm run pi` loads `scratch.ts` and `presenter.ts`; `npm run solution` loads `solution.ts`. Both run on `rhi/coursework`. |
 
 ## Before class
 
@@ -38,9 +39,18 @@ cd sessions/02-research-agents/cursus/demos/harness && mise exec -- npm run --si
 ```
 
 Put the editor with `scratch.ts` on one side of the screen and Pi on the other. Pi's header lists
-`scratch.ts` under Extensions. Ignore the fd and ripgrep warnings: they are for Pi's own search
-tools, which are off. After each edit, save and type `/reload`: Pi loads the new `scratch.ts` and
-keeps the conversation.
+`scratch.ts` under Extensions, next to `backend.ts`, the model, and `presenter.ts`, the `/step`
+command. Ignore the fd and ripgrep warnings: they are for Pi's own search tools, which are off.
+After each edit, save and type `/reload`: Pi loads the new `scratch.ts` and keeps the conversation.
+
+From Step 2 on, `/step` makes the edit for you, without leaving Pi: `/step 2` puts Step 2's code in
+`scratch.ts` and reloads, as pasting the block, saving and `/reload` would. The room watches the
+block appear in the editor, where you walk through it. The steps are `1`, `2`, `3-fail`, `3-drop`,
+`3`, `4` and `5`. Type `/step ` and a digit to list them (Enter picks one, Enter again runs it), or
+`/step` and Enter to choose from all of them. The code comes from `solution.ts` and, for the first
+two versions of Step 3, from this runbook. A step already in `scratch.ts` is replaced from its
+`// Step N` comment to the next one. Code with no `// Step` comment above it stays. Save
+`scratch.ts` before `/step`: the editor shows the new file only if it has no unsaved changes.
 
 ## Step 0 · The model alone
 
@@ -62,8 +72,9 @@ is a guess. The true count is 95,360.
 
 ## Step 1 · Tools: files
 
-Type `read_file` from the Step 1 block of `solution.ts` into `scratch.ts`, copy it and edit the copy
-into `write_file`, save, then:
+Type `read_file` from the Step 1 block of `solution.ts` into `scratch.ts`, starting with its comment
+line, `// Step 1 · Tools: read and write files`. Copy it and edit the copy into `write_file`, save,
+then:
 
 ```text
 /reload
@@ -78,14 +89,15 @@ List the files here.
 ```
 
 It calls `read_file` and answers. It has no tool to list files: it tries `read_file` on `.` and
-reads the error, or says it cannot.
+reads the error, or says it cannot. If the reload reports an error instead, `/step 1` replaces what
+you typed, from the comment line on, with the block of `solution.ts`.
 
 ## Step 2 · Tools: a shell
 
-Add the Step 2 block, save, then:
+Add the Step 2 block and reload:
 
 ```text
-/reload
+/step 2
 ```
 
 ```text
@@ -101,7 +113,13 @@ If it reaches for a library that is not installed, it reads the error and writes
 
 ## Step 3 · Context
 
-Three edits of one block. First, fail when the conversation is over the cap:
+Three versions of one block. First, fail when the conversation is over the cap:
+
+```text
+/step 3-fail
+```
+
+It puts this block in `scratch.ts` and reloads:
 
 ```ts
   // Step 3 · Context: a hook that runs before every model call
@@ -117,7 +135,7 @@ Three edits of one block. First, fail when the conversation is over the cap:
   });
 ```
 
-Save, `/reload`. From the next message on, the footer shows `context … / 2000 tokens`.
+From the next message on, the footer shows `context … / 2000 tokens`.
 
 ```text
 Our deadline is 12 December.
@@ -132,7 +150,13 @@ When is our deadline?
 ```
 
 The script's output alone is over the cap: `Context window full`, and the next request fails too.
-Second, drop everything before the last message. Replace the last two lines of the hook:
+Second, drop everything before the last message:
+
+```text
+/step 3-drop
+```
+
+It replaces the last two lines of the hook:
 
 ```ts
   // Step 3 · Context: a hook that runs before every model call
@@ -150,20 +174,26 @@ Second, drop everything before the last message. Replace the last two lines of t
   });
 ```
 
-Save, `/reload`, and ask "When is our deadline?" again: it no longer knows. Third, summarize
-instead: the Step 3 block of `solution.ts`. Save, `/reload`, ask again: 12 December. The summary
-appears as a notice, and the footer shows the count before and after.
+Ask "When is our deadline?" again: it no longer knows. Third, summarize instead, with the Step 3
+block of `solution.ts`:
+
+```text
+/step 3
+```
+
+Ask again: 12 December. The summary appears as a notice, and the footer shows the count before and
+after.
 
 ## Step 4 · Sub-agents
 
-Start a fresh conversation, under the cap, add the Step 4 block, save, then:
+Start a fresh conversation, under the cap, then add the Step 4 block and reload:
 
 ```text
 /new
 ```
 
 ```text
-/reload
+/step 4
 ```
 
 ```text
@@ -185,7 +215,11 @@ First show the gap:
 When is our deadline?
 ```
 
-Add the Step 5 block, save, `/reload`, then:
+Add the Step 5 block and reload:
+
+```text
+/step 5
+```
 
 ```text
 Remember that our deadline is 12 December.
@@ -221,7 +255,7 @@ Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
 
 - If Pi stops on `Model "rhi/coursework" not found`, `rhi` has no endpoint stored: run the login of
   the setup.
-- If `/reload` reports an error, copy that step's block from `solution.ts` into `scratch.ts`.
+- If a reload reports an error, `/step` with that step's name puts its code back in place.
 - To run the finished harness:
 
   ```sh
@@ -229,4 +263,5 @@ Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
   ```
 
 `../../../tests/lessons/harness.test.mjs` runs `solution.ts` and the two Step 3 blocks above in Pi
-with a scripted model, without an API key, and checks that the deck's commands match this runbook.
+with a scripted model, without an API key. It checks that `/step`, in this runbook's order, builds
+`solution.ts` from `scratch.ts`, and that the deck's commands match this runbook.
