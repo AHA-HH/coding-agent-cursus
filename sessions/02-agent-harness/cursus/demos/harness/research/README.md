@@ -6,7 +6,7 @@ the runs which parts to keep.
 
 ## Start
 
-Set up Session 02 first ([setup](../../../../../../setup/README.md#session-02-inside-an-agent-harness)).
+Set up Session 02 first, with the [setup guide](../../../../../../setup/session-02-agent-harness.md).
 From the repository root, talk to the harness in Pi:
 
 ```sh
@@ -27,9 +27,9 @@ cd sessions/02-agent-harness/cursus/demos/harness && PARTS=none mise exec -- npm
 ```
 
 If a part fails to load, Pi names it and the error, and runs without it. Fix it, then type `/reload`.
-If the course endpoint is down, add `-- --model openai-codex/gpt-6-luna` to any command, after
-signing in once as the [setup](../../../../../../setup/README.md#session-02-inside-an-agent-harness)
-shows. On Windows, run it in WSL: the shell's sandbox runs on Linux and macOS.
+If the course endpoint is down, add `-- --model openai-codex/gpt-6-luna` to any command: the
+fallback you signed in to during setup. On Windows, run it in WSL: the shell's sandbox runs on Linux
+and macOS.
 
 ## The harness as shipped
 
@@ -45,8 +45,8 @@ sandbox, bubblewrap on Linux and Seatbelt on macOS, with the rules of `workspace
 it reads and writes in `workspace/` only, and reaches no network. A command that tries more fails,
 and the model reads why. When a command names a website, Pi asks you whether to allow it;
 `research:run` cannot ask, so the answer is no. If the sandbox cannot start, because bubblewrap,
-socat or ripgrep is missing, the harness runs no command and says so: install them as the setup
-shows.
+socat or ripgrep is missing, the harness runs no command and says so:
+`bash setup/session-02-agent-harness.sh --check` names what to install.
 
 A part adds tools, event handlers, or both:
 

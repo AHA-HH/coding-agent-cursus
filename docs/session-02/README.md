@@ -32,7 +32,7 @@ Shah and Kathrotia, SWE-agent, Agentless), copied verbatim from arXiv's metadata
 one sentence per line. A class can bring its own question and sources instead.
 
 Before class, have the students install the sandbox's programs and run its check, as the
-[setup](../../setup/README.md#the-research-harnesss-sandbox) shows: without them the shell runs no
+[Session 02 setup](../../setup/session-02-agent-harness.md) shows: without them the shell runs no
 command. Book the `coursework` pool as for Part 1. The whole class shares it, so teams check
 their wiring with the scripted model. In class, run the harness as shipped once (slide 1's notes)
 and keep the run for the final comparison.

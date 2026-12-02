@@ -20,13 +20,15 @@ adds one of four parts to a small research harness, from the starter in
 
 ## Setup
 
-Install Node and Pi with the [Session 02 setup](../../setup/README.md#session-02-inside-an-agent-harness).
-The live build runs on the course's endpoint, through `rhi`, while a session of its `coursework`
-pool is booked. Its fallback is a ChatGPT subscription through Pi's `openai-codex` provider. The
-tests need neither. Part 2's shell runs in a sandbox that needs bubblewrap, socat and ripgrep on
-Linux and WSL, and ripgrep on macOS: the
-[setup](../../setup/README.md#the-research-harnesss-sandbox) installs and checks them. Its test
-needs them too.
+One guide, one command: [Session 02 setup](../../setup/session-02-agent-harness.md).
+
+```sh
+bash setup/session-02-agent-harness.sh
+```
+
+It installs Node, Pi, pi-sandbox and `rhi`, then prints what is left: the sandbox's system
+programs, the login to the course endpoint, and the sign-in to the fallback (a ChatGPT
+subscription). The tests need neither login, only the sandbox's programs.
 
 ## Tests
 

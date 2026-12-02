@@ -14,8 +14,8 @@ parts one at a time to `scratch.ts`, reload Pi, and send the same request again.
 
 ## Before class
 
-Install Pi and `rhi`, and log in, with the [Session 02 setup](../../../../../../setup/README.md#session-02-inside-an-agent-harness).
-Book a session of the `coursework` pool hours before class (the endpoint's sessions runbook), then
+Set up as the students do, with the [Session 02 setup](../../../../../../setup/session-02-agent-harness.md),
+until `bash setup/session-02-agent-harness.sh --check` prints `Ready`. Book a session of the `coursework` pool hours before class (the endpoint's sessions runbook), then
 wait until it serves:
 
 ```sh
@@ -235,7 +235,7 @@ Then `/new` again and ask "When is our deadline?": 12 December, from the system 
 
 When `rhi status` shows `coursework` unavailable, or Pi reports `no_session`, `warming` or
 `capacity_unavailable`, switch to the fallback: a ChatGPT subscription, through Pi's built-in
-provider `openai-codex`. Sign in once, as in the setup. Quit Pi with Ctrl+D and start it again with
+provider `openai-codex`, signed in during setup. Quit Pi with Ctrl+D and start it again with
 the model as one more flag:
 
 ```sh
@@ -254,7 +254,7 @@ Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
 ## If something breaks
 
 - If Pi stops on `Model "rhi/coursework" not found`, `rhi` has no endpoint stored: run the login of
-  the setup.
+  the [setup](../../../../../../setup/session-02-agent-harness.md#3--log-in-to-the-course-endpoint).
 - If a reload reports an error, `/step` with that step's name puts its code back in place.
 - To run the finished harness:
 

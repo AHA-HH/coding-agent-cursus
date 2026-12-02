@@ -16,159 +16,11 @@ Installation needs internet access; viewing generated HTML needs only a browser.
 
 ## Session 02 · Inside an agent harness
 
-From the repository root, install the pinned Node and Pi versions for the live build.
-
-```sh
-cd sessions/02-agent-harness
-mise trust mise.toml
-mise install
-mise exec -- npm --prefix cursus/demos/harness ci
-```
-
-Mise installs Node **24.15.0** in its per-user tool directory. npm installs
-`@earendil-works/pi-coding-agent` **1.5.2** and its locked dependencies in
-`cursus/demos/harness/node_modules/`. Check that Pi starts:
-
-```sh
-cd cursus/demos/harness
-mise exec -- npm run --silent pi -- --version
-```
-
-### The research harness's sandbox
-
-Part 2's research harness takes its shell from [pi-sandbox](https://github.com/carderne/pi-sandbox)
-**0.9.0**, which the same `npm ci` installs. Each command runs in an OS sandbox, built from programs
-of the operating system: bubblewrap, socat and ripgrep on Linux, ripgrep on macOS, whose Seatbelt
-sandbox is built in. On Windows, use WSL. Install them once, with your package manager:
-
-```sh
-sudo apt install bubblewrap socat ripgrep   # Debian, Ubuntu, WSL
-sudo dnf install bubblewrap socat ripgrep   # Fedora
-sudo pacman -S bubblewrap socat ripgrep     # Arch
-brew install ripgrep                        # macOS
-```
-
-Then, from `cursus/demos/harness`, run one command in the sandbox, on the course's scripted model:
-
-```sh
-mise exec -- npm run --silent research -- -e ../../../../../tests/lessons/scripted-model.ts --model scripted/model --print 'CALL bash {"command":"echo sandboxed"}'
-```
-
-It prints `RESULT sandboxed`. `RESULT Not run: the shell's sandbox is off` means the sandbox did not
-start, and the harness ran nothing. In Pi's interactive view, the reason is in the first notice.
-
-On Ubuntu 24.04 and later, AppArmor strips the capabilities of the user namespaces the sandbox
-creates; 25.04 and later also strip them from every program bubblewrap starts. WSL has no AppArmor
-and needs nothing. As the sandbox runtime's README advises, lift both restrictions until the next
-reboot, then run the check again:
-
-```sh
-sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-if [ -e /etc/apparmor.d/bwrap-userns-restrict ]; then sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict; fi
-```
-
-The sandbox's rules are in `research/workspace/.pi/sandbox.json`: the shell reads and writes that
-folder only, and reaches no network. The Session 02 tests run the shell in the sandbox too, so they
-need these programs.
-
-The live build runs on the course's inference endpoint,
-[research-harness-inference](https://github.com/GuilhemBusset/research-harness-inference). Its
-`coursework` pool serves an open-weight model during the sessions the instructor books. Install
-its CLI, `rhi`, pinned to the commit the build was rehearsed with. Then log in once, with the
-endpoint's address from the course's private channel:
-
-```sh
-uv tool install "git+https://github.com/GuilhemBusset/research-harness-inference@19491e2233ffa9ddceec030d3cd2e64a406d1637#subdirectory=client"
-CLAUDE_CONFIG_DIR=~/.config/rhi/claude rhi login --endpoint https://inference.example.com
-```
-
-uv installs `rhi` in its tool directory (`uv tool dir`) and links the command into `~/.local/bin`.
-The login stores the address in `~/.config/rhi/config.json`, and the key in the system keychain
-or in `~/.config/rhi/key`. The build's `backend.ts` reads the address from there and runs
-`rhi token` for the key, so neither is in this repository. That is all Pi needs. Keep that folder:
-without it Pi stops on `Model "rhi/coursework" not found`, and the next login counts as a new
-installation, of the two an account may have. To retire an installation, run `rhi revoke` instead.
-A login refused because the account already has keys on two installations needs `rhi revoke --all`,
-then the login again.
-
-The login also writes settings for Claude Code and Codex. Started as usual, both keep their own
-login:
-
-- Claude Code's settings go to the folder `CLAUDE_CONFIG_DIR` names, here
-  `~/.config/rhi/claude/settings.json`. Without it they go to `~/.claude/settings.json`, and every
-  Claude Code session then runs on the endpoint instead of your own login. Set it on every later
-  `rhi login` too: a login without it writes them there again. The login still ends with
-  `Claude Code now uses the endpoint`; with `CLAUDE_CONFIG_DIR`, only a session started as the
-  [next section](#claude-code-codex-or-opencode-on-the-endpoint) shows does.
-- Codex's go to a profile of their own, `~/.codex/rhi.config.toml`, which Codex reads only with
-  `--profile rhi`. Your `config.toml` is not changed.
-
-If an earlier login wrote to `~/.claude/settings.json`, take out what it added: `apiKeyHelper`, and
-`ANTHROPIC_BASE_URL` and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`. `claude auth status` then
-shows `"authMethod": "claude.ai"` again.
-
-The fallback, when the endpoint has no session, is a ChatGPT subscription through Pi's built-in
-`openai-codex` provider. It needs no API key. Sign in once from `cursus/demos/harness`. Pi saves
-the token in `~/.pi/agent/auth.json`:
-
-```sh
-mise exec -- npx pi auth login openai-codex
-```
-
-The [runbook](../sessions/02-agent-harness/cursus/demos/harness/live-build/README.md) has every
-step, and the switch to the fallback. The [deck](../sessions/02-agent-harness/cursus/01-harness.html)
-opens directly from disk.
-
-### Claude Code, Codex or OpenCode on the endpoint
-
-To run another harness on the endpoint, start it with one of these commands, once
-`rhi wait coursework` has returned. Each uses the endpoint for that run only.
-
-```sh
-claude --settings ~/.config/rhi/claude/settings.json
-codex --profile rhi
-```
-
-`--settings` adds the three settings of the login's file to that session: the endpoint's address,
-`rhi token` as the key helper, and an auto-compact window of 200,000 tokens, so that a long
-session stays within the model's context. That session warns that claude.ai connectors are
-disabled: the endpoint's key takes precedence over your claude.ai login there, and only there.
-
-The login writes nothing for OpenCode. Write its provider once, in `~/.config/rhi/opencode.json`,
-with the endpoint's address followed by `/v1`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "provider": {
-    "rhi": {
-      "name": "Course endpoint",
-      "npm": "@ai-sdk/openai-compatible",
-      "options": {
-        "baseURL": "https://inference.example.com/v1",
-        "apiKey": "{env:RHI_API_KEY}"
-      },
-      "models": {
-        "coursework": { "name": "Coursework model" }
-      }
-    }
-  }
-}
-```
-
-Then start OpenCode with that file and the key:
-
-```sh
-OPENCODE_CONFIG=~/.config/rhi/opencode.json RHI_API_KEY="$(rhi token)" opencode --model rhi/coursework
-```
-
-`OPENCODE_CONFIG` adds the file to OpenCode's own configuration for that run, and the key stays in
-that one command's environment, in no file. After a new login, start OpenCode again.
-
-The endpoint's [student guide](https://github.com/GuilhemBusset/research-harness-inference/blob/main/docs/student-guide.md)
-lists the harness versions it is tested with and what each error means. Its section 3 sets Claude
-Code up for every session, and OpenCode in its global configuration. Use the commands above
-instead, to keep both on their own login.
+Students and instructors follow one guide, [`session-02-agent-harness.md`](session-02-agent-harness.md):
+`bash setup/session-02-agent-harness.sh` installs Node, Pi, pi-sandbox and `rhi`, then checks the
+sandbox, the endpoint login and the fallback's sign-in, and prints the command for anything left.
+The instructor's own steps (booking the `coursework` pool, rehearsing, resetting) are in the live
+build's [runbook](../sessions/02-agent-harness/cursus/demos/harness/live-build/README.md).
 
 ## Every clone: activate git hooks
 
@@ -662,6 +514,7 @@ checks are in [`turn-in-owner-checks.md`](turn-in-owner-checks.md).
 | Linux browser libraries without root | `browser-libs.py`: the pinned Chromium packages, plus dependencies apt says are missing, fetched with `apt-get download` and unpacked with `dpkg -x` under `--dest` only (the loop: its state directory under `.git/implementation-loop/`); used only by browser processes, through `CURSUS_BROWSER_LIBS` |
 | Pinned pytest for the implement loop | `uv run --no-project --with pytest==8.3.5` fetches pytest, and a Python if needed, into uv's per-user cache |
 | Student machine setup | `student/install.sh` (macOS, Linux, WSL) and `student/install.ps1` (Windows): git and gh from the platform's packages (apt with GitHub's apt repository, dnf with GitHub's rpm repository, pacman, winget, the Xcode Command Line Tools, Homebrew or gh's pinned, SHA-256-checked release archive under `~/.local/share/coding-agent-cursus/gh/`); uv and mise from their official installers at the versions in [`student/versions.env`](student/versions.env), and Claude Code and Codex from their official native installers, into the user's `~/.local/bin` (and on Windows the folders in [student/README.md](student/README.md)); the clone in `~/coding-agent-cursus`; then `student/prepare.py`. Tested by `tests/student_setup` and `.github/workflows/student-setup.yml` |
+| Session 02 toolchain, harness and endpoint CLI | `session-02-agent-harness.sh`: mise installs Node 24.15.0 (pinned in `sessions/02-agent-harness/mise.toml`) into mise's per-user directory; `npm ci` installs Pi and pi-sandbox from `sessions/02-agent-harness/cursus/demos/harness/package-lock.json` into that folder's `node_modules/`; `uv tool install` installs `rhi` from a pinned commit into uv's tool directory, linked into `~/.local/bin`. The sandbox's OS packages (bubblewrap, socat, ripgrep) and the logins are left to the student, with the command printed. Writes `~/.config/rhi/opencode.json` only when OpenCode is installed and `rhi` is logged in |
 | Session 1 toolchain and Python packages | `session-01-fundamentals.sh`: mise installs Python 3.12 and uv 0.11.28 (pinned in `sessions/01-fundamentals/mise.toml`) into mise's per-user directory; uv installs the PyPI packages pinned in `sessions/01-fundamentals/uv.lock` into `sessions/01-fundamentals/.venv/`. The `fixtures` group (torch, transformers) is installed only with `uv sync --group fixtures` |
 | PowerShell 7 for the Session 1 pre-work tests | `pwsh.sh`: the pinned, SHA-256-checked PowerShell 7.6.6 Linux tarball under `~/.local/share/coding-agent-cursus/pwsh/7.6.6/`, linked as `~/.local/bin/pwsh` |
 | shellcheck for the pre-work check script | `uv run --no-project --with shellcheck-py==0.10.0.1` fetches the pinned shellcheck binary into uv's per-user cache |

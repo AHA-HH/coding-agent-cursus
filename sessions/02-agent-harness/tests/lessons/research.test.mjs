@@ -120,7 +120,7 @@ test('without its sandbox, the shell runs no command', () => {
 test('in its sandbox, the shell reads and writes the workspace only, offline', () => {
   const dir = copy();
   const probe = shell(dir, 'echo $SANDBOX_RUNTIME');
-  assert.equal(probe.check, 'ok', `The sandbox does not start here. Install bubblewrap, socat and ripgrep, as setup/README.md shows for Session 02.\n${probe.details.result}`);
+  assert.equal(probe.check, 'ok', `The sandbox does not start here. Run setup/session-02-agent-harness.sh --check: it names what to install.\n${probe.details.result}`);
 
   const policy = readFileSync(path.join(dir, 'workspace/.pi/sandbox.json'), 'utf8');
   const event = shell(dir, [
