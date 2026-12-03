@@ -1,0 +1,11 @@
+{
+  // The live build's VS Code window, on the whole repository: its terminal starts at the root.
+  // Open it with `code sessions/02-agent-harness/cursus/demos/harness/live-build/live-build.code-workspace`.
+  "folders": [{ "path": "../../../../../.." }],
+  "settings": {
+    // VS Code shows what /step writes to scratch.ts only while the editor has no unsaved changes.
+    // Auto save keeps it that way in this window, and only here, so the new block always appears.
+    "files.autoSave": "afterDelay",
+    "files.autoSaveDelay": 300
+  }
+}

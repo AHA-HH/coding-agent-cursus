@@ -32,13 +32,23 @@ git restore sessions/02-agent-harness/cursus/demos/harness/live-build/scratch.ts
 
 ## Start
 
-From the repository root:
+Open the live build's VS Code window from the repository root. Its workspace file turns on auto
+save in that window only: VS Code shows what `/step` writes only while `scratch.ts` has no unsaved
+changes.
+
+```sh
+code sessions/02-agent-harness/cursus/demos/harness/live-build/live-build.code-workspace sessions/02-agent-harness/cursus/demos/harness/live-build/scratch.ts
+```
+
+In that window's terminal, which starts at the repository root:
 
 ```sh
 cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npm run --silent pi
 ```
 
-Put the editor with `scratch.ts` on one side of the screen and Pi on the other. Pi's header lists
+Put the editor with `scratch.ts` on one side of the screen and Pi on the other: View > Appearance >
+Panel Position > Right puts the terminal beside the editor. Run in that terminal, `/step` also moves
+the editor to the new block and focuses it. `` Ctrl+` `` gives the focus back to Pi. Pi's header lists
 `scratch.ts` under Extensions, next to `backend.ts`, the model, and `presenter.ts`, the `/step`
 command. Ignore the fd and ripgrep warnings: they are for Pi's own search tools, which are off.
 After each edit, save and type `/reload`: Pi loads the new `scratch.ts` and keeps the conversation.
@@ -49,8 +59,9 @@ block appear in the editor, where you walk through it. The steps are `1`, `2`, `
 `3`, `4` and `5`. Type `/step ` and a digit to list them (Enter picks one, Enter again runs it), or
 `/step` and Enter to choose from all of them. The code comes from `solution.ts` and, for the first
 two versions of Step 3, from this runbook. A step already in `scratch.ts` is replaced from its
-`// Step N` comment to the next one. Code with no `// Step` comment above it stays. Save
-`scratch.ts` before `/step`: the editor shows the new file only if it has no unsaved changes.
+`// Step N` comment to the next one. Code with no `// Step` comment above it stays. In another
+editor, save `scratch.ts` before `/step`: the editor shows the new file only if it has no unsaved
+changes.
 
 ## Step 0 · The model alone
 

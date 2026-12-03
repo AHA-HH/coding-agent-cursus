@@ -7,6 +7,7 @@
 //
 // In scratch.ts a step's block runs from its `// Step N` comment to the next one or the closing brace.
 // /step replaces that block, or adds it in step order. Code with no `// Step` comment above it stays.
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -70,6 +71,19 @@ function putStep(scratch: string, name: string, code: Map<string, string>): stri
   return `${head}${parts.length ? `${parts.join("\n\n")}\n` : ""}${tail}`;
 }
 
+// Run in VS Code's terminal, /step moves the editor to the step's first line, so a block added below
+// what the editor shows does not change off screen. `code -r` goes to the window that owns the terminal
+// and focuses the editor. Elsewhere, and when Pi does not draw on a terminal (the tests), it does nothing.
+function reveal(source: string, step: string) {
+  if (!process.env.VSCODE_IPC_HOOK_CLI || !process.stdout.isTTY) return;
+  const at = source.search(new RegExp(`^[ \\t]*// Step ${step}\\b`, "m"));
+  if (at < 0) return;
+  const line = source.slice(0, at).split("\n").length;
+  spawn("code", ["-r", "-g", `${file("scratch.ts")}:${line}`], { stdio: "ignore", detached: true })
+    .on("error", () => {})
+    .unref();
+}
+
 export default function (pi: ExtensionAPI) {
   const names = STEPS.map((step) => step.name).join(", ");
   const labels = STEPS.map((step) => `${step.name.padEnd(6)}  ${step.description}`);
@@ -92,13 +106,16 @@ export default function (pi: ExtensionAPI) {
         return;
       }
       await ctx.waitForIdle();
+      let scratch: string;
       try {
         const code = stepCode(readFileSync(file("solution.ts"), "utf8"), readFileSync(file("README.md"), "utf8"));
-        writeFileSync(file("scratch.ts"), putStep(readFileSync(file("scratch.ts"), "utf8"), name, code));
+        scratch = putStep(readFileSync(file("scratch.ts"), "utf8"), name, code);
+        writeFileSync(file("scratch.ts"), scratch);
       } catch (error) {
         ctx.ui.notify(`/step ${name}: ${(error as Error).message}. scratch.ts is unchanged.`, "error");
         return;
       }
+      reveal(scratch, name.split("-")[0]);
       // Pi's "Reloaded … extensions …" line confirms it. The ctx is stale after the reload: nothing after it.
       await ctx.reload();
     },
