@@ -4,6 +4,7 @@
 // Show: when the search budget runs out, the brief reports the open question instead of guessing.
 // Start: as shipped, the model stops when it wants, with no budget. Useful events for your handlers: before_agent_start
 //   (add to the system prompt), tool_call (refuse a call), turn_end (ask for one more turn). Pi's docs: extensions.md.
+//   Read the budget, in tool calls, from process.env.CONTROL_CALLS. Example eval: evals/control/check.ts.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Run } from "../contracts.ts";
 

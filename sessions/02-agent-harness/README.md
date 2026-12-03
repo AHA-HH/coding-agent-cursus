@@ -13,7 +13,7 @@ adds one of four parts to a small research harness, from the starter in
 | `cursus/01-harness.html` | The deck. Each step slide's notes hold the exact commands and prompts. |
 | `cursus/demos/harness/` | What both parts share: `package.json`, which pins Pi and pi-sandbox, and `backend.ts`, the model. |
 | `cursus/demos/harness/live-build/` | The live build: [runbook](cursus/demos/harness/live-build/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `presenter.ts` (the `/step` shortcut), `workspace/` (where the agent works). |
-| `cursus/02-research-harness.html` | Part 2's deck, five slides: the exercise, the four parts, building a part eval first, keeping a part, picking one. Its notes hold the commands. |
+| `cursus/02-research-harness.html` | Part 2's deck, six slides: the exercise, what the harness must achieve as its sources grow, the four parts, building a part eval first, keeping a part, picking one. Its notes hold the commands. |
 | `cursus/demos/harness/research/` | Part 2's starter: [guide](cursus/demos/harness/research/README.md), `harness.ts` (four tools and the trace; the shell, `bash`, comes from pi-sandbox), one empty file per part in `parts/`, `contracts.ts`, the question with its sources, and the shell's sandbox rules. |
 | `tests/lessons/research.test.mjs` | Runs the starter in Pi with a scripted model: the tools, the shell's sandbox, the trace, the brief, `PARTS`, `research:run`, the sources' provenance, the deck's commands. It tests no part itself. |
 | `tests/lessons/harness.test.mjs` | Runs `solution.ts` and `/step` in Pi with a scripted model, and checks the deck's commands against the runbook. |

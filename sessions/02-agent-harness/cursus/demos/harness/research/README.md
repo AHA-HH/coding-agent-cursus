@@ -61,6 +61,7 @@ Pi's documentation for both is `node_modules/@earendil-works/pi-coding-agent/doc
 | `harness.ts` | Three of the tools, the check that `bash` runs in its sandbox, the line on how to cite, the trace, and the loading of the parts. |
 | `parts/` | The four parts: one file each, empty as shipped, with its brief at the top. |
 | `contracts.ts` | What passes between the parts: a passage, a note, a draft claim, a verdict, a trace event, the run. |
+| `evals/` | An example eval per part, `evals/<part>/check.ts`, and what they share, `evals/lib.ts`. |
 | `workspace/` | The question, in `sources/` four arXiv abstracts, one sentence per line, and in `.pi/sandbox.json` what the shell may reach. |
 
 ## The four parts
@@ -88,20 +89,49 @@ the claim, Verification checks it. Change `contracts.ts` only with the teams who
 5. **Check it.** The eval passes, the trace shows your part at work, and three real runs agree.
 
 A case for the whole harness: the input "What pass@1 does SWE-agent reach on SWE-bench?" must give
-12.5%, cited `[swe-agent L9]`. Your part's cases are smaller. A check of your code is a short script:
+12.5%, cited `[swe-agent L9]`. Your part's cases are smaller. Start from your part's example eval,
+`evals/<part>/check.ts`: two or three cases, at least one that fails on the part as shipped and one
+that already passes. Run it from the repository root, with your part's folder name: `sources`,
+`notebook`, `control` or `verify`:
 
-```ts
-// research/evals/<part>/check.ts. From research/: mise exec -- node evals/<part>/check.ts
-import assert from "node:assert/strict";
-import { yourFunction } from "../../parts/<file>.ts";
-
-const cases = [
-  { input: "…", expected: "…" }, // the failure you named: fails on the part as shipped
-  { input: "…", expected: "…" }, // what the harness as shipped already gets right
-];
-for (const { input, expected } of cases) assert.deepEqual(await yourFunction(input), expected);
-console.log(`${cases.length} cases pass`);
+```sh
+cd sessions/02-agent-harness/cursus/demos/harness/research && mise exec -- node evals/sources/check.ts
 ```
+
+Each case prints `pass` or `FAIL`, then the count; any `FAIL` exits with code 1. On the part as
+shipped, the Sources eval prints:
+
+```text
+pass  read() reopens the line a locator names
+FAIL  a locator past the end is an error that names the last line
+      Missing expected exception.
+FAIL  a search hit names its source and line
+      the part registers no tool named search
+1 of 3 cases pass
+```
+
+A `FAIL` on the part as shipped is the failure your part fixes; once the part is built, every case
+passes. The evals call no real model: they cost nothing, so run yours after every change. All four,
+from `research/`:
+
+```sh
+for part in sources notebook control verify; do mise exec -- node evals/$part/check.ts; done
+```
+
+Replace the cases with your own, and keep the machinery, `evals/lib.ts`. It tests a part three ways:
+
+| Helper | What it does | Example |
+| --- | --- | --- |
+| `check(cases)` | Runs each case, prints `pass` or `FAIL`, and fails if any case fails. | Every `check.ts` |
+| `load(part)` | Loads a part without Pi or a model: `call()` a tool, `fire()` an event, read what it traced. | `notebook`, `control`, `verify` |
+| `scripted(prompts, parts)` | Runs the harness in Pi on the scripted model, and returns the run's trace and brief. | `control`'s third case |
+
+`scripted()` runs a real harness, so it needs the shell's sandbox programs, as the setup check
+lists; the other helpers need neither Pi nor a login.
+
+Each part reads one setting from the environment, so an eval or a run can provoke its failure:
+`NOTEBOOK_LIMIT`, the Evidence part's limit in tokens, and `CONTROL_CALLS`, the Control part's budget
+in tool calls.
 
 To check a tool's or an event handler's wiring without the real model, run Pi on the scripted model
 from the course's tests, `tests/lessons/scripted-model.ts`. Each prompt is one turn:
@@ -115,7 +145,7 @@ cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npm run --sile
 Your coding agent can write most of the code. Make it plan first, as in Session 1:
 
 ```text
-We are building the <part> part, research/parts/<file>, in sessions/02-agent-harness/cursus/demos/harness/. Read research/README.md, research/contracts.ts and our file. Change only our file, and write our eval in research/evals/<part>/. Before any code, propose the failure our part fixes, the cases of our eval (each an input and the output it must give), and what the model will read from our tools. Wait for my approval.
+We are building the <part> part, research/parts/<file>, in sessions/02-agent-harness/cursus/demos/harness/. Read research/README.md, research/contracts.ts and our file. Change only our file and our eval, research/evals/<part>/check.ts, which has example cases to replace. Before any code, propose the failure our part fixes, the cases of our eval (each an input and the output it must give), and what the model will read from our tools. Wait for my approval.
 ```
 
 ## At the end: keep or revert
@@ -137,7 +167,7 @@ use went over the 110k cap, so the change was rejected ([arXiv:2611.22299, §VII
 ## Report-back
 
 Each team, three minutes: one decision it made, one failure its part catches, and the trace event
-that shows it. Then post your file and your `evals/` folder in the course chat. The presenter copies
+that shows it. Then post your file and your `evals/<part>/` folder in the course chat. The presenter copies
 them into `research/` and runs the harness with every part on the question.
 
 ## The class's own question
