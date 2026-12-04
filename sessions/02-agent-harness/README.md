@@ -1,6 +1,7 @@
 # Session 02 · Inside an agent harness
 
-Start from [the deck](cursus/01-harness.html). It opens on two recent results, then directs a
+Open on [the goal slide](cursus/00-goal.html): from here on, the course lab is a fully autonomous
+system for scientific research. Then start [the deck](cursus/01-harness.html). It opens on two recent results, then directs a
 live build in [Pi](https://pi.dev): a model alone, then file tools, a shell, context, sub-agents
 and memory, one step at a time.
 
@@ -10,6 +11,7 @@ adds one of four parts to a small research harness, from the starter in
 
 | Path | What it is |
 | --- | --- |
+| `cursus/00-goal.html` | One slide: the course's new goal, and today's plan (harness basics in the morning, the system's design in the afternoon). |
 | `cursus/01-harness.html` | The deck. Each step slide's notes hold the exact commands and prompts. |
 | `cursus/demos/harness/` | What both parts share: `package.json`, which pins Pi and pi-sandbox, and `backend.ts`, the model. |
 | `cursus/demos/harness/live-build/` | The live build: [runbook](cursus/demos/harness/live-build/README.md), `scratch.ts` (edited live), `solution.ts` (finished), `presenter.ts` (the `/step` shortcut), `workspace/` (where the agent works). |
