@@ -246,8 +246,8 @@ Then `/new` again and ask "When is our deadline?": 12 December, from the system 
 
 When `rhi status` shows `coursework` unavailable, or Pi reports `no_session`, `warming` or
 `capacity_unavailable`, switch to the fallback: a ChatGPT subscription, through Pi's built-in
-provider `openai-codex`, signed in during setup. Quit Pi with Ctrl+D and start it again with
-the model as one more flag:
+provider `openai-codex`, on the Codex CLI's login (`codex login`, done during setup). Quit Pi with
+Ctrl+D and start it again with the model as one more flag:
 
 ```sh
 cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npm run --silent pi -- --model openai-codex/gpt-6-luna
@@ -266,6 +266,9 @@ Quit Pi with Ctrl+D, then reset as in [Before class](#before-class).
 
 - If Pi stops on `Model "rhi/coursework" not found`, `rhi` has no endpoint stored: run the login of
   the [setup](../../../../../../setup/session-02-agent-harness.md#3--log-in-to-the-course-endpoint).
+- If Pi stops on `No API key found for openai-codex`, Codex is not logged in to ChatGPT: run
+  `codex login` ([setup](../../../../../../setup/session-02-agent-harness.md#4--log-codex-in-to-chatgpt-the-fallback)),
+  then start Pi again.
 - If a reload reports an error, `/step` with that step's name puts its code back in place.
 - To run the finished harness:
 

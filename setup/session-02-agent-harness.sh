@@ -11,7 +11,8 @@
 # logins), it prints the exact command to run, then the check shows what is left.
 #
 # Checks: Pi's version; that the shell's sandbox starts and runs a command (on the course's
-# scripted model, offline); the login to the endpoint; the fallback's sign-in. Exits 1 if one fails.
+# scripted model, offline); the login to the endpoint; Codex's ChatGPT login, the fallback. Exits 1
+# if one fails.
 # When OpenCode is installed and the endpoint login is done, writes ~/.config/rhi/opencode.json,
 # OpenCode's provider for the endpoint, read only when OPENCODE_CONFIG names it.
 #
@@ -129,11 +130,17 @@ if grep -q 'rhi token' "$HOME/.claude/settings.json" 2>/dev/null; then
     "remove apiKeyHelper, and ANTHROPIC_BASE_URL and CLAUDE_CODE_AUTO_COMPACT_WINDOW in env, from ~/.claude/settings.json"
 fi
 
-if grep -q '"openai-codex"' "$HOME/.pi/agent/auth.json" 2>/dev/null; then
-  ok "signed in to the fallback (ChatGPT, through Pi's openai-codex)"
+# The fallback is the Codex CLI's ChatGPT login: Pi reads the access token from Codex's auth.json,
+# as backend.ts does, and Codex renews it.
+codex_auth="${CODEX_HOME:-$HOME/.codex}/auth.json"
+if ! command -v codex >/dev/null 2>&1; then
+  todo "install Codex: the fallback runs on its ChatGPT login" "curl -fsSL https://chatgpt.com/codex/install.sh | sh"
+elif [ -f "$codex_auth" ] && (cd "$harness" && mise exec -- node -e \
+    'process.exit(typeof JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).tokens?.access_token === "string" ? 0 : 1)' \
+    "$codex_auth") 2>/dev/null; then
+  ok "Codex is logged in to ChatGPT, the fallback"
 else
-  todo "sign in to the fallback, a ChatGPT subscription (add --no-browser on WSL or over SSH)" \
-    "cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npx pi auth login openai-codex"
+  todo "log Codex in to ChatGPT: the fallback runs on that login (add --device-auth on WSL or over SSH)" "codex login"
 fi
 
 if [ -n "$endpoint" ] && command -v opencode >/dev/null 2>&1 && [ ! -f "$rhi_config/opencode.json" ]; then

@@ -52,17 +52,21 @@ The login stores the address in `~/.config/rhi/config.json`, and your key in the
 `~/.config/rhi/key`. Pi reads both from there, so neither is in the repository. Keep that folder:
 an account may have keys on two installations, and each new login counts as one.
 
-## 4 · Sign in to the fallback
+## 4 · Log Codex in to ChatGPT, the fallback
 
 If the endpoint is down in class, Pi runs on a ChatGPT subscription instead, through its built-in
-provider `openai-codex`. No API key. Sign in once; add `--no-browser` on WSL or over SSH to get a
-device code:
+provider `openai-codex`, on the login of the Codex CLI: no API key, and no login of Pi's own. If the
+course setup installed Codex and you logged it in with ChatGPT, there is nothing to do. Otherwise
+install Codex ([course setup](student/README.md)), then log in once; add `--device-auth` on WSL or
+over SSH to get a device code:
 
 ```sh
-cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npx pi auth login openai-codex
+codex login
 ```
 
-Pi keeps the token in `~/.pi/agent/auth.json`.
+Codex keeps the login in `~/.codex/auth.json`. Pi reads its access token from there when it starts,
+and never renews it. Codex does, whenever it runs; the harness asks it to when the token has less
+than a day left.
 
 ## 5 · Check
 
@@ -77,7 +81,7 @@ Ready when every line is `ok`:
   ok    Pi 1.5.2
   ok    the shell's sandbox runs a command
   ok    logged in to the course endpoint
-  ok    signed in to the fallback (ChatGPT, through Pi's openai-codex)
+  ok    Codex is logged in to ChatGPT, the fallback
 [s02] Ready. In class, once the instructor has booked the endpoint: rhi wait coursework
 ```
 
@@ -135,13 +139,15 @@ agents' global settings: use the commands above instead.
 | The login is refused: the account has keys on two installations | `rhi revoke --all`, then log in again. To retire one installation, run `rhi revoke` on it. |
 | Every Claude Code session runs on the endpoint | A login without `CLAUDE_CONFIG_DIR` wrote to `~/.claude/settings.json`. Remove `apiKeyHelper`, and `ANTHROPIC_BASE_URL` and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`. `claude auth status` then shows `"authMethod": "claude.ai"`. The check flags it. |
 | `rhi: command not found` | Open a new terminal, or add `~/.local/bin` to `PATH`. |
+| On the fallback, Pi stops on `No API key found for openai-codex` | Codex is not logged in to ChatGPT: `codex login` (step 4), then start Pi again. |
+| The check asks for `codex login`, but `codex login status` says you are logged in | Codex keeps its login in the system keychain, where Pi cannot read it. Add `cli_auth_credentials_store = "file"` to `~/.codex/config.toml`, then `codex login`. |
 
 ## Remove
 
-In this order: sign out of the fallback, retire this installation's key, then delete.
+In this order: retire this installation's key, then delete. Codex and its login belong to the
+course setup, and stay.
 
 ```sh
-(cd sessions/02-agent-harness/cursus/demos/harness && mise exec -- npx pi auth logout openai-codex)
 rhi revoke
 uv tool uninstall rhi-cli
 rm -rf ~/.config/rhi sessions/02-agent-harness/cursus/demos/harness/node_modules

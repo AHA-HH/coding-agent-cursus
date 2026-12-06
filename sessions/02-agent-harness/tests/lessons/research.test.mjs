@@ -47,10 +47,11 @@ function flags(dir) {
     .map(flag => flag.startsWith('../') ? path.resolve(dir, 'workspace', flag) : flag);
 }
 
-// The caller's environment, without its own PARTS, and with Pi's settings in temporary folders.
+// The caller's environment, without its own PARTS, and with the settings of Pi, rhi and Codex in
+// temporary folders.
 function environment(env = {}) {
   const { PARTS, ...rest } = process.env;
-  return { ...rest, PI_CODING_AGENT_DIR: tempDir(), XDG_CONFIG_HOME: tempDir(), ...env };
+  return { ...rest, PI_CODING_AGENT_DIR: tempDir(), XDG_CONFIG_HOME: tempDir(), CODEX_HOME: tempDir(), ...env };
 }
 
 // One Pi run in print mode, in the copy's workspace, on the scripted model. Each prompt is one user turn.
